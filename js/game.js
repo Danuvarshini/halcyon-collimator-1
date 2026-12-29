@@ -24,6 +24,7 @@ export class Game {
     this.elapsedTime = 0;
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
+    this.maxCombo = 0;
     this.score = 0;
     this.level = 1;
     this.roundStatus = 'active'; // 'active' | 'complete' | 'expired'
@@ -199,11 +200,13 @@ export class Game {
     }
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
+    this.maxCombo = 0;
     this.score = 0;
     this.level = 1;
     this.floatingTexts = [];
     this.roundStatus = 'active';
     if (this.hud.completeOverlay) this.hud.completeOverlay.classList.remove('visible');
+    if (this.hud.gameOverOverlay) this.hud.gameOverOverlay.classList.remove('visible');
     this.triggerPulse();
   }
 
@@ -324,6 +327,7 @@ export class Game {
       activeApertures[ap.id] = passed;
       if (passed && !this.apertureHits[ap.id] && (this.apertureCooldown[ap.id] || 0) <= 0) {
         this.combo += 1;
+        this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.score += 100 * this.combo;
         const bonus = 2 + Math.min(this.combo, 4);
         this.timeRemaining += bonus;
@@ -482,6 +486,10 @@ export class Game {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
       if (this.timeRemaining <= 0) {
         this.roundStatus = 'expired';
+        if (this.hud.overLevel) this.hud.overLevel.textContent = `${this.level}`;
+        if (this.hud.overScore) this.hud.overScore.textContent = `${this.score}`;
+        if (this.hud.overCombo) this.hud.overCombo.textContent = `${this.maxCombo}x`;
+        if (this.hud.gameOverOverlay) this.hud.gameOverOverlay.classList.add('visible');
       }
     }
 

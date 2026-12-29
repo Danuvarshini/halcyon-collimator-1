@@ -19,11 +19,19 @@ window.addEventListener('DOMContentLoaded', () => {
     completeCombo: document.getElementById('complete-combo'),
     completeTime: document.getElementById('complete-time'),
     nextLevelBtn: document.getElementById('next-level-btn'),
+    gameOverOverlay: document.getElementById('game-over-overlay'),
+    overLevel: document.getElementById('over-level'),
+    overScore: document.getElementById('over-score'),
+    overCombo: document.getElementById('over-combo'),
+    retryBtn: document.getElementById('retry-btn'),
   };
 
   const game = new Game(canvas, hud);
   if (hud.nextLevelBtn) {
     hud.nextLevelBtn.addEventListener('click', () => game.nextLevel());
+  }
+  if (hud.retryBtn) {
+    hud.retryBtn.addEventListener('click', () => game.resetRoutesAndAngles());
   }
   game.start();
 });

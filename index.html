@@ -90,6 +90,30 @@
         </button>
       </div>
     </div>
+
+    <div class="modal-overlay" id="game-over-overlay" aria-live="polite">
+      <div class="modal-card modal-card-danger">
+        <div class="modal-eyebrow modal-eyebrow-danger">TIME EXPIRED</div>
+        <h2 class="modal-title">Alignment Failed</h2>
+        <div class="modal-stats">
+          <div class="modal-stat">
+            <span class="stat-label">LEVEL</span>
+            <span class="stat-value" id="over-level">1</span>
+          </div>
+          <div class="modal-stat">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="over-score">0</span>
+          </div>
+          <div class="modal-stat">
+            <span class="stat-label">MAX COMBO</span>
+            <span class="stat-value" id="over-combo">0x</span>
+          </div>
+        </div>
+        <button type="button" class="modal-btn modal-btn-danger" id="retry-btn">
+          Retry Level
+        </button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>

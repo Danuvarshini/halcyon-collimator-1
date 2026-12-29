@@ -270,6 +270,24 @@ body {
   box-shadow: 0 8px 22px rgba(77, 255, 158, 0.35);
 }
 
+.modal-card-danger {
+  border-color: rgba(255, 122, 122, 0.45);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 32px rgba(255, 122, 122, 0.16);
+}
+
+.modal-eyebrow-danger {
+  color: #ff8a8a;
+}
+
+.modal-btn-danger {
+  background: linear-gradient(135deg, #ff9f6e, #ff6b6b);
+  color: #1f0a0a;
+}
+
+.modal-btn-danger:hover {
+  box-shadow: 0 8px 22px rgba(255, 107, 107, 0.38);
+}
+
 @media (max-width: 600px) {
   .hud {
     padding: 12px 14px;
