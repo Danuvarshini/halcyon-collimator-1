@@ -53,6 +53,28 @@ body {
   bottom: 0;
 }
 
+.hud-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.objective-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 25, 34, 0.56);
+  border: 1px solid rgba(94, 255, 168, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #b8ffd6;
+}
+
 .title-badge {
   display: inline-flex;
   align-items: center;

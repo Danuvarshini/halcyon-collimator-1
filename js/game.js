@@ -24,6 +24,8 @@ export class Game {
     this.elapsedTime = 0;
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
+    this.score = 0;
+    this.level = 1;
     this.roundStatus = 'active'; // 'active' | 'complete' | 'expired'
     this.pulseIntensity = 0;
     this.rafId = null;
@@ -179,6 +181,8 @@ export class Game {
     }
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
+    this.score = 0;
+    this.level = 1;
     this.floatingTexts = [];
     this.roundStatus = 'active';
     this.triggerPulse();
@@ -257,6 +261,7 @@ export class Game {
       activeApertures[ap.id] = passed;
       if (passed && !this.apertureHits[ap.id] && (this.apertureCooldown[ap.id] || 0) <= 0) {
         this.combo += 1;
+        this.score += 100 * this.combo;
         const bonus = 2 + Math.min(this.combo, 4);
         this.timeRemaining += bonus;
         this.spawnRipple(ap.x, ap.y, 'rgba(77, 255, 158, ALPHA)');
@@ -419,6 +424,12 @@ export class Game {
     if (this.hud.combo) {
       this.hud.combo.textContent = `${this.combo}x`;
     }
+    if (this.hud.score) {
+      this.hud.score.textContent = `${this.score}`;
+    }
+    if (this.hud.level) {
+      this.hud.level.textContent = `${this.level}`;
+    }
 
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
     if (this.hud.tide) {
@@ -446,7 +457,13 @@ export class Game {
 
     const { focusFactor, hits, allAligned, activeApertures } = this.computeBeamPhysics();
 
-    const allAperturesHit = TARGET_APERTURES.every((ap) => activeApertures[ap.id]);
+    const hitCount = TARGET_APERTURES.filter((ap) => activeApertures[ap.id]).length;
+    const allAperturesHit = hitCount === TARGET_APERTURES.length;
+    if (this.hud.objective) {
+      this.hud.objective.textContent = allAperturesHit
+        ? `OBJ: All apertures aligned (${hitCount}/${TARGET_APERTURES.length})`
+        : `OBJ: Align apertures (${hitCount}/${TARGET_APERTURES.length})`;
+    }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
       this.roundStatus = 'complete';
     }

@@ -5,6 +5,9 @@ window.addEventListener('DOMContentLoaded', () => {
   if (!canvas) return;
 
   const hud = {
+    level: document.getElementById('hud-level'),
+    score: document.getElementById('hud-score'),
+    objective: document.getElementById('hud-objective'),
     time: document.getElementById('hud-time'),
     combo: document.getElementById('hud-combo'),
     tide: document.getElementById('hud-tide'),
