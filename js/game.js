@@ -46,6 +46,7 @@ export class Game {
     this.eddies = [
       { x: 520, y: 450, r: 34, baseX: 520, baseY: 455, ampX: 38, ampY: 110, speed: 0.75, phase: 0.0 },
       { x: 890, y: 520, r: 38, baseX: 890, baseY: 515, ampX: 45, ampY: 120, speed: 0.62, phase: 2.1 },
+      { x: 1190, y: 515, r: 30, baseX: 1190, baseY: 520, ampX: 32, ampY: 95, speed: 0.85, phase: 4.2 },
     ];
     this.apertureHits = {};
     this.apertureCooldown = {};
@@ -272,9 +273,10 @@ export class Game {
       }
       blockedSegments[`${fromId}->${toId}`] = isBlocked;
 
-      // Alignment factor: 1.0 when perfectly aligned (0 rad), lower when tilted
+      // Alignment factor: tighter tolerance on Level 2+ for strategic precision
+      const tol = this.level >= 2 ? 0.11 : 0.14;
       const alignment = Math.max(0, 1 - Math.abs(fromUnit.angle) / (Math.PI * 0.5));
-      const isParallelAligned = !isBlocked && Math.abs(fromUnit.angle) <= 0.14;
+      const isParallelAligned = !isBlocked && Math.abs(fromUnit.angle) <= tol;
       if (isParallelAligned) alignedCount += 1;
       focusSum += alignment;
       segCount += 1;
@@ -309,8 +311,9 @@ export class Game {
         const b = nodes[toId];
         const fromUnit = unitMap[fromId];
         if (!a || !b || !fromUnit) continue;
+        const tol = this.level >= 2 ? 0.11 : 0.14;
         const isParallelAligned =
-          !blockedSegments[`${fromId}->${toId}`] && Math.abs(fromUnit.angle) <= 0.14;
+          !blockedSegments[`${fromId}->${toId}`] && Math.abs(fromUnit.angle) <= tol;
         if (!isParallelAligned) continue;
         const dist = this.pointToSegmentDistance(ap.x, ap.y, a.x, a.y, b.x, b.y);
         if (dist <= ap.r + 8) {
@@ -531,9 +534,12 @@ export class Game {
     const nodeB = this.units.find((u) => u.id === 'relayB');
     const beamsNarrowed = (nodeA?.width ?? 1) <= 1.0 && (nodeB?.width ?? 1) <= 1.0;
 
+    const anyBlocked = Object.values(blockedSegments).some(Boolean);
     if (this.hud.objective) {
       if (allAperturesHit && allAligned) {
         this.hud.objective.textContent = `OBJ: Level ${this.level} Complete!`;
+      } else if (anyBlocked) {
+        this.hud.objective.textContent = 'OBJ: Route blocked by eddy — re-align when clear!';
       } else if (this.level === 1 && !beamsNarrowed) {
         this.hud.objective.textContent = 'OBJ: 1/3 Narrow beam (W/S on Node A & B)';
       } else if (this.level === 1 && !allAligned) {
