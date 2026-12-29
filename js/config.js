@@ -68,3 +68,30 @@ export const TARGET_APERTURES = [
   { id: 'ap2', x: 792, y: 535, r: 22, label: 'AP-2', phase: 1.9 },
   { id: 'ap3', x: 1158, y: 492, r: 22, label: 'AP-3', phase: 3.4 },
 ];
+
+export const LEVEL_2_NODES = {
+  emitter: { x: 240, y: 470 },
+  relayA: { x: 590, y: 445 },
+  relayB: { x: 990, y: 590 },
+  collector: { x: 1360, y: 485 },
+};
+
+export const LEVEL_2_APERTURES = [
+  { id: 'ap1', x: 415, y: 458, r: 20, label: 'AP-1', phase: 0.0 },
+  { id: 'ap2', x: 725, y: 495, r: 20, label: 'AP-2', phase: 1.3 },
+  { id: 'ap3', x: 865, y: 545, r: 20, label: 'AP-3', phase: 2.6 },
+  { id: 'ap4', x: 1175, y: 538, r: 20, label: 'AP-4', phase: 3.9 },
+];
+
+export function getLevelLayout(level) {
+  if (level >= 2) {
+    return {
+      nodes: LEVEL_2_NODES,
+      apertures: LEVEL_2_APERTURES,
+    };
+  }
+  return {
+    nodes: MACHINERY_NODES,
+    apertures: TARGET_APERTURES,
+  };
+}

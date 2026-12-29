@@ -1,4 +1,4 @@
-import { MACHINERY_NODES, TARGET_APERTURES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
+import { getLevelLayout, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 import { CoveEnvironment } from './environment.js';
 
 const DEFAULT_ROUTES = [
@@ -120,9 +120,14 @@ export class Game {
     return { x, y };
   }
 
+  getLayout() {
+    return getLevelLayout(this.level);
+  }
+
   findUnitAt(wx, wy) {
+    const { nodes } = this.getLayout();
     for (const unit of this.units) {
-      const pos = MACHINERY_NODES[unit.id];
+      const pos = nodes[unit.id];
       const dx = wx - pos.x;
       const dy = wy - pos.y;
       if (dx * dx + dy * dy <= (unit.radius + 14) * (unit.radius + 14)) {
@@ -138,7 +143,7 @@ export class Game {
 
   selectUnit(id) {
     this.selectedId = id;
-    const pos = MACHINERY_NODES[id];
+    const pos = this.getLayout().nodes[id];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(127, 248, 255, ALPHA)');
   }
 
@@ -146,7 +151,7 @@ export class Game {
     const unit = this.units.find((u) => u.id === this.selectedId);
     if (!unit || !unit.adjustable) return;
     unit.angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, unit.angle + deltaRad));
-    const pos = MACHINERY_NODES[unit.id];
+    const pos = this.getLayout().nodes[unit.id];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 224, 140, ALPHA)');
   }
 
@@ -154,7 +159,7 @@ export class Game {
     const unit = this.units.find((u) => u.id === this.selectedId);
     if (!unit || !unit.adjustable) return;
     unit.width = Math.max(0.4, Math.min(2.4, +(unit.width + delta).toFixed(2)));
-    const pos = MACHINERY_NODES[unit.id];
+    const pos = this.getLayout().nodes[unit.id];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(112, 250, 240, ALPHA)');
   }
 
@@ -168,7 +173,7 @@ export class Game {
     } else {
       this.routes.push([fromId, toId]);
     }
-    const pos = MACHINERY_NODES[toId];
+    const pos = this.getLayout().nodes[toId];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 214, 118, ALPHA)');
     this.triggerPulse();
   }
@@ -233,6 +238,7 @@ export class Game {
   }
 
   computeBeamPhysics() {
+    const { nodes, apertures } = this.getLayout();
     const unitMap = {};
     for (const u of this.units) unitMap[u.id] = u;
 
@@ -242,8 +248,8 @@ export class Game {
     let alignedCount = 0;
 
     for (const [fromId, toId] of this.routes) {
-      const a = MACHINERY_NODES[fromId];
-      const b = MACHINERY_NODES[toId];
+      const a = nodes[fromId];
+      const b = nodes[toId];
       const fromUnit = unitMap[fromId];
       if (!a || !b || !fromUnit) continue;
 
@@ -257,7 +263,7 @@ export class Game {
       // Detect collision with every machinery node along the beam segment
       for (const target of this.units) {
         if (target.id === fromId) continue;
-        const pos = MACHINERY_NODES[target.id];
+        const pos = nodes[target.id];
         if (!pos) continue;
         const dist = this.pointToSegmentDistance(pos.x, pos.y, a.x, a.y, b.x, b.y);
         if (dist <= target.radius + 6) {
@@ -277,11 +283,11 @@ export class Game {
 
     // Detect clean parallel-ray passes through target apertures
     const activeApertures = {};
-    for (const ap of TARGET_APERTURES) {
+    for (const ap of apertures) {
       let passed = false;
       for (const [fromId, toId] of this.routes) {
-        const a = MACHINERY_NODES[fromId];
-        const b = MACHINERY_NODES[toId];
+        const a = nodes[fromId];
+        const b = nodes[toId];
         const fromUnit = unitMap[fromId];
         if (!a || !b || !fromUnit) continue;
         const isParallelAligned = Math.abs(fromUnit.angle) <= 0.14;
@@ -491,8 +497,9 @@ export class Game {
 
     const { focusFactor, hits, allAligned, activeApertures } = this.computeBeamPhysics();
 
-    const hitCount = TARGET_APERTURES.filter((ap) => activeApertures[ap.id]).length;
-    const allAperturesHit = hitCount === TARGET_APERTURES.length;
+    const { apertures } = this.getLayout();
+    const hitCount = apertures.filter((ap) => activeApertures[ap.id]).length;
+    const allAperturesHit = hitCount === apertures.length;
     const nodeA = this.units.find((u) => u.id === 'relayA');
     const nodeB = this.units.find((u) => u.id === 'relayB');
     const beamsNarrowed = (nodeA?.width ?? 1) <= 1.0 && (nodeB?.width ?? 1) <= 1.0;
@@ -505,7 +512,7 @@ export class Game {
       } else if (this.level === 1 && !allAligned) {
         this.hud.objective.textContent = 'OBJ: 2/3 Align parallel rays (Q/E)';
       } else {
-        this.hud.objective.textContent = `OBJ: 3/3 Activate apertures (${hitCount}/${TARGET_APERTURES.length})`;
+        this.hud.objective.textContent = `OBJ: Align & activate apertures (${hitCount}/${apertures.length})`;
       }
     }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {

@@ -1,4 +1,4 @@
-import { PALETTE, TIDEPOOLS, MACHINERY_NODES, TARGET_APERTURES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
+import { PALETTE, TIDEPOOLS, getLevelLayout, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 
 export class CoveEnvironment {
   constructor() {
@@ -513,7 +513,7 @@ export class CoveEnvironment {
   }
 
   drawCables(ctx, interactionState) {
-    const { emitter, relayA, relayB, collector } = MACHINERY_NODES;
+    const { nodes } = getLevelLayout(interactionState?.level ?? 1);
     const routes = interactionState?.routes || [
       ['emitter', 'relayA'],
       ['relayA', 'relayB'],
@@ -533,8 +533,8 @@ export class CoveEnvironment {
     };
 
     for (const [fromId, toId] of routes) {
-      const a = MACHINERY_NODES[fromId];
-      const b = MACHINERY_NODES[toId];
+      const a = nodes[fromId];
+      const b = nodes[toId];
       if (a && b) drawSag(a, b, 102);
     }
     ctx.restore();
@@ -609,6 +609,7 @@ export class CoveEnvironment {
   }
 
   drawBeam(ctx, time, pulseIntensity, interactionState) {
+    const { nodes } = getLevelLayout(interactionState?.level ?? 1);
     const routes = interactionState?.routes || [
       ['emitter', 'relayA'],
       ['relayA', 'relayB'],
@@ -620,8 +621,8 @@ export class CoveEnvironment {
       .map(([fromId, toId]) => ({
         fromId,
         toId,
-        a: MACHINERY_NODES[fromId],
-        b: MACHINERY_NODES[toId],
+        a: nodes[fromId],
+        b: nodes[toId],
         width: widths[fromId] ?? 1.0,
         angle: angles[fromId] ?? 0,
       }))
@@ -746,8 +747,9 @@ export class CoveEnvironment {
   }
 
   drawTargetApertures(ctx, time, interactionState) {
+    const { apertures } = getLevelLayout(interactionState?.level ?? 1);
     const activeMap = interactionState?.activeApertures || {};
-    for (const ap of TARGET_APERTURES) {
+    for (const ap of apertures) {
       const active = Boolean(activeMap[ap.id]);
       const pulse = 0.8 + 0.2 * Math.sin(time * 3.2 + ap.phase);
       const r = ap.r + (active ? 3 : 0);
@@ -802,15 +804,17 @@ export class CoveEnvironment {
   }
 
   drawMachinery(ctx, time, pulseIntensity, interactionState) {
+    const { nodes } = getLevelLayout(interactionState?.level ?? 1);
     const angles = interactionState?.angles || {};
-    this.drawEmitter(ctx, MACHINERY_NODES.emitter, time, pulseIntensity, angles.emitter || 0);
-    this.drawRelay(ctx, MACHINERY_NODES.relayA, time, pulseIntensity, 0.0, angles.relayA || 0);
-    this.drawRelay(ctx, MACHINERY_NODES.relayB, time, pulseIntensity, 1.8, angles.relayB || 0);
-    this.drawCollector(ctx, MACHINERY_NODES.collector, time, pulseIntensity);
+    this.drawEmitter(ctx, nodes.emitter, time, pulseIntensity, angles.emitter || 0);
+    this.drawRelay(ctx, nodes.relayA, time, pulseIntensity, 0.0, angles.relayA || 0);
+    this.drawRelay(ctx, nodes.relayB, time, pulseIntensity, 1.8, angles.relayB || 0);
+    this.drawCollector(ctx, nodes.collector, time, pulseIntensity);
   }
 
   drawInteractionFeedback(ctx, time, interactionState) {
     if (!interactionState) return;
+    const { nodes } = getLevelLayout(interactionState?.level ?? 1);
     const { selectedId, hoveredId, units, ripples, floatingTexts, draggingFrom, pointer } = interactionState;
 
     // Animated bonus-time & combo popups
@@ -843,8 +847,8 @@ export class CoveEnvironment {
     }
 
     // Active drag-routing preview line
-    if (draggingFrom && pointer && MACHINERY_NODES[draggingFrom]) {
-      const start = MACHINERY_NODES[draggingFrom];
+    if (draggingFrom && pointer && nodes[draggingFrom]) {
+      const start = nodes[draggingFrom];
       ctx.save();
       ctx.setLineDash([8, 8]);
       ctx.strokeStyle = 'rgba(255, 224, 140, 0.85)';
@@ -858,7 +862,7 @@ export class CoveEnvironment {
 
     // Hover & selection rings + compact status label
     for (const unit of units) {
-      const pos = MACHINERY_NODES[unit.id];
+      const pos = nodes[unit.id];
       if (!pos) continue;
       const isSelected = unit.id === selectedId;
       const isHovered = unit.id === hoveredId;
