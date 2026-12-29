@@ -614,14 +614,17 @@ export class Game {
     }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
       this.roundStatus = 'complete';
+      const isFinalLevel = this.level >= 2;
       if (this.hud.completeEyebrow) {
-        this.hud.completeEyebrow.textContent = `LEVEL ${this.level} COMPLETE`;
+        this.hud.completeEyebrow.textContent = isFinalLevel
+          ? 'VICTORY · ALL LEVELS COMPLETE'
+          : `LEVEL ${this.level} COMPLETE`;
       }
       if (this.hud.completeScore) this.hud.completeScore.textContent = `${this.score}`;
-      if (this.hud.completeCombo) this.hud.completeCombo.textContent = `${this.combo}x`;
+      if (this.hud.completeCombo) this.hud.completeCombo.textContent = `${this.maxCombo}x`;
       if (this.hud.completeTime) this.hud.completeTime.textContent = `${Math.ceil(this.timeRemaining)}s`;
       if (this.hud.nextLevelBtn) {
-        this.hud.nextLevelBtn.textContent = `Proceed to Level ${this.level + 1} →`;
+        this.hud.nextLevelBtn.textContent = isFinalLevel ? 'Play Again' : 'Proceed to Level 2 →';
       }
       if (this.hud.completeOverlay) this.hud.completeOverlay.classList.add('visible');
     }

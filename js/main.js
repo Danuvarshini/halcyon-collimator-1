@@ -49,7 +49,13 @@ window.addEventListener('DOMContentLoaded', () => {
     hud.pauseMenuBtn.addEventListener('click', () => game.returnToMenu());
   }
   if (hud.nextLevelBtn) {
-    hud.nextLevelBtn.addEventListener('click', () => game.nextLevel());
+    hud.nextLevelBtn.addEventListener('click', () => {
+      if (game.level >= 2) {
+        game.resetRoutesAndAngles();
+      } else {
+        game.nextLevel();
+      }
+    });
   }
   if (hud.retryBtn) {
     hud.retryBtn.addEventListener('click', () => game.restartCurrentLevel());
