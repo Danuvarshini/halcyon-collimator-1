@@ -610,51 +610,88 @@ export class CoveEnvironment {
       ['relayA', 'relayB'],
       ['relayB', 'collector'],
     ];
+    const widths = interactionState?.widths || {};
+    const angles = interactionState?.angles || {};
     const segments = routes
-      .map(([fromId, toId]) => [MACHINERY_NODES[fromId], MACHINERY_NODES[toId]])
-      .filter(([a, b]) => a && b);
+      .map(([fromId, toId]) => ({
+        fromId,
+        toId,
+        a: MACHINERY_NODES[fromId],
+        b: MACHINERY_NODES[toId],
+        width: widths[fromId] ?? 1.0,
+        angle: angles[fromId] ?? 0,
+      }))
+      .filter((s) => s.a && s.b);
 
     if (segments.length === 0) return;
 
     const shimmer = 0.85 + Math.sin(time * 7.5) * 0.15;
-    const glowWidth = (20 + pulseIntensity * 24) * shimmer;
-    const coreWidth = 4.2 + pulseIntensity * 5;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.lineCap = 'round';
 
-    for (const [a, b] of segments) {
-      ctx.strokeStyle = `rgba(82, 240, 255, ${(0.3 + pulseIntensity * 0.36).toFixed(3)})`;
+    for (const seg of segments) {
+      const { a, b, width, angle, fromId } = seg;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const bend = Math.sin(angle) * 28;
+      const cx = (a.x + b.x) * 0.5 + nx * bend;
+      const cy = (a.y + b.y) * 0.5 + ny * bend;
+
+      const isIncoming = fromId === 'emitter';
+      const baseGlow = isIncoming ? 14 : 20;
+      const glowWidth = (baseGlow * width + pulseIntensity * 18) * shimmer;
+      const coreWidth = (isIncoming ? 3 : 4) * width + pulseIntensity * 3.5;
+
+      // Outer luminous glow curve
+      ctx.strokeStyle = `rgba(82, 240, 255, ${(0.28 + pulseIntensity * 0.34).toFixed(3)})`;
       ctx.lineWidth = glowWidth;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.quadraticCurveTo(cx, cy, b.x, b.y);
       ctx.stroke();
 
+      // Bright core beam
       ctx.strokeStyle = PALETTE.beamCore;
       ctx.lineWidth = coreWidth;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.quadraticCurveTo(cx, cy, b.x, b.y);
       ctx.stroke();
+
+      // Animated glowing 2D beam movement streaks
+      ctx.save();
+      ctx.strokeStyle = 'rgba(210, 255, 255, 0.82)';
+      ctx.lineWidth = Math.max(1.5, coreWidth * 0.45);
+      ctx.setLineDash([18, 28]);
+      ctx.lineDashOffset = -time * (120 + width * 35);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(cx, cy, b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Traveling energy packet
+    // Traveling energy packet along active path
     const t = (time * 0.55) % 1;
     const segIdx = Math.min(segments.length - 1, Math.floor(t * segments.length));
     const localT = t * segments.length - segIdx;
-    const [pA, pB] = segments[segIdx];
-    const px = pA.x + (pB.x - pA.x) * localT;
-    const py = pA.y + (pB.y - pA.y) * localT;
+    const seg = segments[segIdx];
+    const px = seg.a.x + (seg.b.x - seg.a.x) * localT;
+    const py = seg.a.y + (seg.b.y - seg.a.y) * localT;
 
-    const pkt = ctx.createRadialGradient(px, py, 2, px, py, 30 + pulseIntensity * 20);
+    const pktR = 26 * seg.width + pulseIntensity * 18;
+    const pkt = ctx.createRadialGradient(px, py, 2, px, py, pktR);
     pkt.addColorStop(0, '#ffffff');
     pkt.addColorStop(0.4, PALETTE.beamGlow);
     pkt.addColorStop(1, 'rgba(82, 240, 255, 0)');
     ctx.fillStyle = pkt;
     ctx.beginPath();
-    ctx.arc(px, py, 30 + pulseIntensity * 20, 0, Math.PI * 2);
+    ctx.arc(px, py, pktR, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -723,8 +760,9 @@ export class CoveEnvironment {
 
       // Floating unit label badge
       const deg = Math.round(((unit.angle || 0) * 180) / Math.PI);
+      const wLabel = (unit.width ?? 1).toFixed(1);
       const label = unit.adjustable
-        ? `${unit.label} · ${deg >= 0 ? '+' : ''}${deg}°`
+        ? `${unit.label} · ${deg >= 0 ? '+' : ''}${deg}° · W ${wLabel}`
         : unit.label;
       ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       const tw = ctx.measureText(label).width;

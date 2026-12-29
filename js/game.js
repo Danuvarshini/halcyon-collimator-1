@@ -25,10 +25,10 @@ export class Game {
     this.rafId = null;
 
     this.units = [
-      { id: 'emitter', label: 'EMITTER', radius: 54, adjustable: true, angle: 0 },
-      { id: 'relayA', label: 'RELAY A', radius: 36, adjustable: true, angle: 0 },
-      { id: 'relayB', label: 'RELAY B', radius: 36, adjustable: true, angle: 0 },
-      { id: 'collector', label: 'COLLECTOR', radius: 52, adjustable: false, angle: 0 },
+      { id: 'emitter', label: 'EMITTER', radius: 54, adjustable: true, angle: 0, width: 0.7 },
+      { id: 'relayA', label: 'NODE A', radius: 36, adjustable: true, angle: 0, width: 1.0 },
+      { id: 'relayB', label: 'NODE B', radius: 36, adjustable: true, angle: 0, width: 1.0 },
+      { id: 'collector', label: 'COLLECTOR', radius: 52, adjustable: false, angle: 0, width: 1.0 },
     ];
     this.selectedId = 'relayA';
     this.hoveredId = null;
@@ -141,6 +141,14 @@ export class Game {
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 224, 140, ALPHA)');
   }
 
+  adjustSelectedWidth(delta) {
+    const unit = this.units.find((u) => u.id === this.selectedId);
+    if (!unit || !unit.adjustable) return;
+    unit.width = Math.max(0.4, Math.min(2.4, +(unit.width + delta).toFixed(2)));
+    const pos = MACHINERY_NODES[unit.id];
+    if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(112, 250, 240, ALPHA)');
+  }
+
   routeBetween(fromId, toId) {
     if (!fromId || !toId || fromId === toId) return;
     if (fromId === 'collector') return;
@@ -231,6 +239,12 @@ export class Game {
       this.rotateSelected(-0.14);
     } else if (key === 'e' || key === 'arrowright') {
       this.rotateSelected(0.14);
+    } else if (key === 'w' || key === 'arrowup') {
+      e.preventDefault();
+      this.adjustSelectedWidth(0.2);
+    } else if (key === 's' || key === 'arrowdown') {
+      e.preventDefault();
+      this.adjustSelectedWidth(-0.2);
     } else if (key === 'r') {
       this.resetRoutesAndAngles();
     }
@@ -291,7 +305,11 @@ export class Game {
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
 
     const angles = {};
-    for (const u of this.units) angles[u.id] = u.angle;
+    const widths = {};
+    for (const u of this.units) {
+      angles[u.id] = u.angle;
+      widths[u.id] = u.width;
+    }
 
     const interactionState = {
       selectedId: this.selectedId,
@@ -299,6 +317,7 @@ export class Game {
       units: this.units,
       routes: this.routes,
       angles,
+      widths,
       ripples: this.ripples,
       draggingFrom: this.draggingFrom,
       pointer: this.pointer,
