@@ -1,0 +1,160 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0b1922;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+    Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  color: #e6f4f7;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-top {
+  top: 0;
+}
+
+.hud-bottom {
+  bottom: 0;
+}
+
+.title-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(11, 25, 34, 0.52);
+  border: 1px solid rgba(155, 228, 240, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.title-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5ef2ff;
+  box-shadow: 0 0 10px #5ef2ff, 0 0 18px rgba(94, 242, 255, 0.6);
+}
+
+.title-badge h1 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ecfaff;
+}
+
+.status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill,
+.hint-pill,
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(11, 25, 34, 0.52);
+  border: 1px solid rgba(155, 228, 240, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.pill-label {
+  color: rgba(196, 232, 240, 0.68);
+  font-weight: 600;
+}
+
+.pill-value {
+  color: #7df6ff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint-pill {
+  color: rgba(226, 244, 249, 0.85);
+}
+
+.hint-pill kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.sep {
+  opacity: 0.4;
+}
+
+.state-pill {
+  color: #9df9d6;
+  font-weight: 700;
+}
+
+.state-pill.paused {
+  color: #ffd37a;
+  border-color: rgba(255, 211, 122, 0.35);
+}
+
+@media (max-width: 600px) {
+  .hud {
+    padding: 12px 14px;
+  }
+
+  .title-badge h1 {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .hint-pill {
+    display: none;
+  }
+}

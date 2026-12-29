@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halcyon Collimator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Halcyon Collimator 2D game canvas"></canvas>
+
+    <header class="hud hud-top">
+      <div class="title-badge">
+        <span class="title-dot" aria-hidden="true"></span>
+        <h1>HALCYON COLLIMATOR</h1>
+      </div>
+      <div class="status-pills">
+        <div class="pill">
+          <span class="pill-label">TIDE</span>
+          <span class="pill-value" id="hud-tide">LOW</span>
+        </div>
+        <div class="pill">
+          <span class="pill-label">BEAM</span>
+          <span class="pill-value" id="hud-beam">98%</span>
+        </div>
+      </div>
+    </header>
+
+    <footer class="hud hud-bottom">
+      <div class="hint-pill">
+        <span><kbd>Click</kbd> / <kbd>Space</kbd> Pulse Collimator</span>
+        <span class="sep">•</span>
+        <span><kbd>P</kbd> Pause</span>
+      </div>
+      <div class="state-pill" id="hud-state">ACTIVE</div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
