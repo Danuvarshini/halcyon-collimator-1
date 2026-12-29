@@ -6,6 +6,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const hud = {
     time: document.getElementById('hud-time'),
+    combo: document.getElementById('hud-combo'),
     tide: document.getElementById('hud-tide'),
     beam: document.getElementById('hud-beam'),
     state: document.getElementById('hud-state'),

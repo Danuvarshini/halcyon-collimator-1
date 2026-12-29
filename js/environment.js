@@ -808,7 +808,24 @@ export class CoveEnvironment {
 
   drawInteractionFeedback(ctx, time, interactionState) {
     if (!interactionState) return;
-    const { selectedId, hoveredId, units, ripples, draggingFrom, pointer } = interactionState;
+    const { selectedId, hoveredId, units, ripples, floatingTexts, draggingFrom, pointer } = interactionState;
+
+    // Animated bonus-time & combo popups
+    if (floatingTexts) {
+      for (const ft of floatingTexts) {
+        const alpha = Math.max(0, 1 - ft.t);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0b1e28';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = '#5effa8';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
 
     // Expanding feedback ripples on click / select / route
     for (const r of ripples) {

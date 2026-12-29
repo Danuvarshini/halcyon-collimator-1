@@ -23,6 +23,7 @@ export class Game {
     this.lastTime = 0;
     this.elapsedTime = 0;
     this.timeRemaining = ROUND_DURATION;
+    this.combo = 0;
     this.roundStatus = 'active'; // 'active' | 'complete' | 'expired'
     this.pulseIntensity = 0;
     this.rafId = null;
@@ -39,6 +40,7 @@ export class Game {
     this.pointer = null;
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
     this.ripples = [];
+    this.floatingTexts = [];
     this.apertureHits = {};
     this.apertureCooldown = {};
 
@@ -176,6 +178,8 @@ export class Game {
       unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
     }
     this.timeRemaining = ROUND_DURATION;
+    this.combo = 0;
+    this.floatingTexts = [];
     this.roundStatus = 'active';
     this.triggerPulse();
   }
@@ -252,7 +256,16 @@ export class Game {
       }
       activeApertures[ap.id] = passed;
       if (passed && !this.apertureHits[ap.id] && (this.apertureCooldown[ap.id] || 0) <= 0) {
+        this.combo += 1;
+        const bonus = 2 + Math.min(this.combo, 4);
+        this.timeRemaining += bonus;
         this.spawnRipple(ap.x, ap.y, 'rgba(77, 255, 158, ALPHA)');
+        this.floatingTexts.push({
+          x: ap.x,
+          y: ap.y - 28,
+          text: `+${bonus}s · ${this.combo}x`,
+          t: 0,
+        });
         this.apertureCooldown[ap.id] = 0.8;
       }
       this.apertureHits[ap.id] = passed;
@@ -378,6 +391,12 @@ export class Game {
       if (this.ripples[i].t >= 1) this.ripples.splice(i, 1);
     }
 
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      this.floatingTexts[i].t += dt * 0.9;
+      this.floatingTexts[i].y -= dt * 36;
+      if (this.floatingTexts[i].t >= 1) this.floatingTexts.splice(i, 1);
+    }
+
     for (const key of Object.keys(this.apertureCooldown)) {
       if (this.apertureCooldown[key] > 0) {
         this.apertureCooldown[key] = Math.max(0, this.apertureCooldown[key] - dt);
@@ -396,6 +415,9 @@ export class Game {
       this.hud.time.textContent = `${secs}s`;
       this.hud.time.classList.toggle('warning', secs <= 15 && secs > 7);
       this.hud.time.classList.toggle('danger', secs <= 7);
+    }
+    if (this.hud.combo) {
+      this.hud.combo.textContent = `${this.combo}x`;
     }
 
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
@@ -456,6 +478,7 @@ export class Game {
       hits,
       activeApertures,
       ripples: this.ripples,
+      floatingTexts: this.floatingTexts,
       draggingFrom: this.draggingFrom,
       pointer: this.pointer,
     };
