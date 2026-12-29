@@ -312,6 +312,54 @@ body {
   box-shadow: none;
 }
 
+.start-menu-overlay {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(24, 92, 112, 0.42),
+    rgba(6, 18, 28, 0.78)
+  );
+}
+
+.start-menu-card {
+  border-color: rgba(94, 242, 255, 0.36);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 42px rgba(62, 232, 220, 0.16);
+}
+
+@keyframes titleFloat {
+  0%, 100% {
+    transform: translateY(0);
+    text-shadow: 0 0 18px rgba(94, 242, 255, 0.45);
+  }
+  50% {
+    transform: translateY(-4px);
+    text-shadow: 0 0 28px rgba(94, 255, 168, 0.6);
+  }
+}
+
+.animated-title {
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #e8ffff, #62fff0, #5effa8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleFloat 3.4s ease-in-out infinite;
+}
+
+.instructions-list {
+  text-align: left;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: rgba(220, 244, 248, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.instructions-list strong {
+  color: #7df6ff;
+}
+
 @media (max-width: 600px) {
   .hud {
     padding: 12px 14px;

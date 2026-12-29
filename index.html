@@ -67,16 +67,35 @@
       <div class="state-pill" id="hud-state">ACTIVE</div>
     </footer>
 
-    <div class="modal-overlay visible" id="start-overlay" aria-live="polite">
-      <div class="modal-card">
+    <div class="modal-overlay visible start-menu-overlay" id="start-overlay" aria-live="polite">
+      <div class="modal-card start-menu-card">
         <div class="modal-eyebrow">SHELTERED COVE · 2D</div>
-        <h2 class="modal-title">HALCYON COLLIMATOR</h2>
+        <h2 class="modal-title animated-title">HALCYON COLLIMATOR</h2>
         <p class="modal-subtitle">
           Narrow, align, and route particle beams through glowing tidepool apertures before the tide runs out.
         </p>
-        <button type="button" class="modal-btn" id="play-btn">
-          Play
-        </button>
+        <div class="modal-actions">
+          <button type="button" class="modal-btn" id="play-btn">Play</button>
+          <button type="button" class="modal-btn modal-btn-secondary" id="instructions-btn">Instructions</button>
+          <button type="button" class="modal-btn modal-btn-secondary" id="sound-btn">Sound: ON</button>
+          <button type="button" class="modal-btn modal-btn-secondary" id="exit-btn">Exit</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="instructions-overlay" aria-live="polite">
+      <div class="modal-card">
+        <div class="modal-eyebrow">HOW TO PLAY</div>
+        <h2 class="modal-title">Controls &amp; Objectives</h2>
+        <div class="instructions-list">
+          <p><strong>Click / Tab / 1–4</strong> — Select a collimator unit</p>
+          <p><strong>Q / E or ← / → / Wheel</strong> — Adjust beam direction</p>
+          <p><strong>W / S or ↑ / ↓</strong> — Narrow or widen beam</p>
+          <p><strong>Shift+Click or Drag</strong> — Route cables between nodes</p>
+          <p><strong>Space</strong> — Pulse collimator · <strong>P</strong> Pause · <strong>R</strong> Restart</p>
+          <p>Align parallel rays (green) through every glowing aperture before the timer expires. On Level 2, avoid moving moon-tide eddies!</p>
+        </div>
+        <button type="button" class="modal-btn" id="instructions-back-btn">Back</button>
       </div>
     </div>
 

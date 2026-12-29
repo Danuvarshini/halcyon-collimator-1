@@ -26,6 +26,11 @@ window.addEventListener('DOMContentLoaded', () => {
     retryBtn: document.getElementById('retry-btn'),
     startOverlay: document.getElementById('start-overlay'),
     playBtn: document.getElementById('play-btn'),
+    instructionsOverlay: document.getElementById('instructions-overlay'),
+    instructionsBtn: document.getElementById('instructions-btn'),
+    instructionsBackBtn: document.getElementById('instructions-back-btn'),
+    soundBtn: document.getElementById('sound-btn'),
+    exitBtn: document.getElementById('exit-btn'),
     pauseOverlay: document.getElementById('pause-overlay'),
     resumeBtn: document.getElementById('resume-btn'),
     pauseRestartBtn: document.getElementById('pause-restart-btn'),
@@ -35,6 +40,30 @@ window.addEventListener('DOMContentLoaded', () => {
   const game = new Game(canvas, hud);
   if (hud.playBtn) {
     hud.playBtn.addEventListener('click', () => game.startFromMenu());
+  }
+  if (hud.instructionsBtn && hud.instructionsOverlay && hud.startOverlay) {
+    hud.instructionsBtn.addEventListener('click', () => {
+      hud.startOverlay.classList.remove('visible');
+      hud.instructionsOverlay.classList.add('visible');
+    });
+  }
+  if (hud.instructionsBackBtn && hud.instructionsOverlay && hud.startOverlay) {
+    hud.instructionsBackBtn.addEventListener('click', () => {
+      hud.instructionsOverlay.classList.remove('visible');
+      hud.startOverlay.classList.add('visible');
+    });
+  }
+  if (hud.soundBtn) {
+    hud.soundBtn.addEventListener('click', () => {
+      game.sound.muted = !game.sound.muted;
+      hud.soundBtn.textContent = game.sound.muted ? 'Sound: OFF' : 'Sound: ON';
+    });
+  }
+  if (hud.exitBtn) {
+    hud.exitBtn.addEventListener('click', () => {
+      window.close();
+      hud.exitBtn.textContent = 'Close tab to exit';
+    });
   }
   if (hud.resumeBtn) {
     hud.resumeBtn.addEventListener('click', () => game.togglePause());
