@@ -26,6 +26,12 @@ window.addEventListener('DOMContentLoaded', () => {
     retryBtn: document.getElementById('retry-btn'),
     startOverlay: document.getElementById('start-overlay'),
     playBtn: document.getElementById('play-btn'),
+    levelSelectOverlay: document.getElementById('level-select-overlay'),
+    level1Btn: document.getElementById('level-1-btn'),
+    level2Btn: document.getElementById('level-2-btn'),
+    level1Status: document.getElementById('level-1-status'),
+    level2Status: document.getElementById('level-2-status'),
+    levelSelectBackBtn: document.getElementById('level-select-back-btn'),
     instructionsOverlay: document.getElementById('instructions-overlay'),
     instructionsBtn: document.getElementById('instructions-btn'),
     instructionsBackBtn: document.getElementById('instructions-back-btn'),
@@ -38,8 +44,26 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 
   const game = new Game(canvas, hud);
-  if (hud.playBtn) {
-    hud.playBtn.addEventListener('click', () => game.startFromMenu());
+  if (hud.playBtn && hud.levelSelectOverlay && hud.startOverlay) {
+    hud.playBtn.addEventListener('click', () => {
+      game.refreshLevelSelectUI();
+      hud.startOverlay.classList.remove('visible');
+      hud.levelSelectOverlay.classList.add('visible');
+    });
+  }
+  if (hud.levelSelectBackBtn && hud.levelSelectOverlay && hud.startOverlay) {
+    hud.levelSelectBackBtn.addEventListener('click', () => {
+      hud.levelSelectOverlay.classList.remove('visible');
+      hud.startOverlay.classList.add('visible');
+    });
+  }
+  if (hud.level1Btn) {
+    hud.level1Btn.addEventListener('click', () => game.startLevel(1));
+  }
+  if (hud.level2Btn) {
+    hud.level2Btn.addEventListener('click', () => {
+      if (game.unlockedLevel >= 2) game.startLevel(2);
+    });
   }
   if (hud.instructionsBtn && hud.instructionsOverlay && hud.startOverlay) {
     hud.instructionsBtn.addEventListener('click', () => {

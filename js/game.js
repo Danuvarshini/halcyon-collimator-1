@@ -30,6 +30,8 @@ export class Game {
     this.maxCombo = 0;
     this.score = 0;
     this.level = 1;
+    this.unlockedLevel = 1;
+    this.completedLevels = { 1: false, 2: false };
     this.roundStatus = 'active'; // 'active' | 'complete' | 'expired'
     this.pulseIntensity = 0;
     this.rafId = null;
@@ -465,12 +467,36 @@ export class Game {
   }
 
   startFromMenu() {
+    this.startLevel(1);
+  }
+
+  startLevel(levelNum) {
     this.started = true;
     this.paused = false;
+    this.level = levelNum;
     this.sound.unlock();
     if (this.hud.startOverlay) this.hud.startOverlay.classList.remove('visible');
+    if (this.hud.levelSelectOverlay) this.hud.levelSelectOverlay.classList.remove('visible');
     if (this.hud.pauseOverlay) this.hud.pauseOverlay.classList.remove('visible');
-    this.resetRoutesAndAngles();
+    this.restartCurrentLevel();
+  }
+
+  refreshLevelSelectUI() {
+    if (this.hud.level1Status) {
+      this.hud.level1Status.textContent = this.completedLevels[1] ? 'COMPLETED' : 'READY';
+      this.hud.level1Status.classList.toggle('level-status-done', this.completedLevels[1]);
+    }
+    if (this.hud.level2Btn && this.hud.level2Status) {
+      const unlocked = this.unlockedLevel >= 2;
+      this.hud.level2Btn.disabled = !unlocked;
+      this.hud.level2Status.textContent = this.completedLevels[2]
+        ? 'COMPLETED'
+        : unlocked
+          ? 'READY'
+          : 'LOCKED';
+      this.hud.level2Status.classList.toggle('level-status-locked', !unlocked);
+      this.hud.level2Status.classList.toggle('level-status-done', this.completedLevels[2]);
+    }
   }
 
   returnToMenu() {
@@ -614,6 +640,9 @@ export class Game {
     }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
       this.roundStatus = 'complete';
+      this.completedLevels[this.level] = true;
+      if (this.level === 1) this.unlockedLevel = Math.max(this.unlockedLevel, 2);
+      this.refreshLevelSelectUI();
       const isFinalLevel = this.level >= 2;
       if (this.hud.completeEyebrow) {
         this.hud.completeEyebrow.textContent = isFinalLevel

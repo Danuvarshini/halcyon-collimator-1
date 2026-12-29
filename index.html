@@ -83,6 +83,32 @@
       </div>
     </div>
 
+    <div class="modal-overlay" id="level-select-overlay" aria-live="polite">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-eyebrow">SELECT LEVEL</div>
+        <h2 class="modal-title">Choose Your Cove</h2>
+        <div class="level-grid">
+          <button type="button" class="level-card" id="level-1-btn">
+            <div class="level-card-top">
+              <span class="level-tag">EASY</span>
+              <span class="level-status" id="level-1-status">READY</span>
+            </div>
+            <h3 class="level-name">Level 1 · Calm Cove</h3>
+            <p class="level-desc">Two-node collimator with still, eddy-free tidepools to master beam narrowing and alignment.</p>
+          </button>
+          <button type="button" class="level-card" id="level-2-btn" disabled>
+            <div class="level-card-top">
+              <span class="level-tag level-tag-hard">CHALLENGING</span>
+              <span class="level-status level-status-locked" id="level-2-status">LOCKED</span>
+            </div>
+            <h3 class="level-name">Level 2 · Moon-Tide Surge</h3>
+            <p class="level-desc">Four tighter apertures, steeper angles, and moving moon-tide eddies that block beam routes.</p>
+          </button>
+        </div>
+        <button type="button" class="modal-btn modal-btn-secondary" id="level-select-back-btn">Back</button>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="instructions-overlay" aria-live="polite">
       <div class="modal-card">
         <div class="modal-eyebrow">HOW TO PLAY</div>
