@@ -32,8 +32,8 @@ export class Game {
 
     this.units = [
       { id: 'emitter', label: 'EMITTER', radius: 54, adjustable: true, angle: 0, width: 0.7 },
-      { id: 'relayA', label: 'NODE A', radius: 36, adjustable: true, angle: 0, width: 1.0 },
-      { id: 'relayB', label: 'NODE B', radius: 36, adjustable: true, angle: 0, width: 1.0 },
+      { id: 'relayA', label: 'NODE A', radius: 36, adjustable: true, angle: -0.28, width: 1.4 },
+      { id: 'relayB', label: 'NODE B', radius: 36, adjustable: true, angle: 0.28, width: 1.4 },
       { id: 'collector', label: 'COLLECTOR', radius: 52, adjustable: false, angle: 0, width: 1.0 },
     ];
     this.selectedId = 'relayA';
@@ -176,8 +176,16 @@ export class Game {
   resetRoutesAndAngles() {
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
     for (const unit of this.units) {
-      unit.angle = 0;
-      unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
+      if (unit.id === 'relayA') {
+        unit.angle = -0.28;
+        unit.width = 1.4;
+      } else if (unit.id === 'relayB') {
+        unit.angle = 0.28;
+        unit.width = 1.4;
+      } else {
+        unit.angle = 0;
+        unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
+      }
     }
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
@@ -459,10 +467,20 @@ export class Game {
 
     const hitCount = TARGET_APERTURES.filter((ap) => activeApertures[ap.id]).length;
     const allAperturesHit = hitCount === TARGET_APERTURES.length;
+    const nodeA = this.units.find((u) => u.id === 'relayA');
+    const nodeB = this.units.find((u) => u.id === 'relayB');
+    const beamsNarrowed = (nodeA?.width ?? 1) <= 1.0 && (nodeB?.width ?? 1) <= 1.0;
+
     if (this.hud.objective) {
-      this.hud.objective.textContent = allAperturesHit
-        ? `OBJ: All apertures aligned (${hitCount}/${TARGET_APERTURES.length})`
-        : `OBJ: Align apertures (${hitCount}/${TARGET_APERTURES.length})`;
+      if (allAperturesHit && allAligned) {
+        this.hud.objective.textContent = `OBJ: Level ${this.level} Complete!`;
+      } else if (this.level === 1 && !beamsNarrowed) {
+        this.hud.objective.textContent = 'OBJ: 1/3 Narrow beam (W/S on Node A & B)';
+      } else if (this.level === 1 && !allAligned) {
+        this.hud.objective.textContent = 'OBJ: 2/3 Align parallel rays (Q/E)';
+      } else {
+        this.hud.objective.textContent = `OBJ: 3/3 Activate apertures (${hitCount}/${TARGET_APERTURES.length})`;
+      }
     }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
       this.roundStatus = 'complete';
@@ -484,6 +502,7 @@ export class Game {
     }
 
     const interactionState = {
+      level: this.level,
       selectedId: this.selectedId,
       hoveredId: this.hoveredId,
       units: this.units,

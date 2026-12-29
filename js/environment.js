@@ -138,7 +138,7 @@ export class CoveEnvironment {
     this.drawOcean(ctx, time, tideLevel);
     this.drawMist(ctx);
     this.drawCoveFloor(ctx, time, tideLevel);
-    this.drawTidepools(ctx, time, tideLevel, pulseIntensity);
+    this.drawTidepools(ctx, time, tideLevel, pulseIntensity, interactionState);
     this.drawCoveRocks(ctx, time, pulseIntensity);
     this.drawCables(ctx, interactionState);
     this.drawSideCliffs(ctx);
@@ -365,8 +365,9 @@ export class CoveEnvironment {
     }
   }
 
-  drawTidepools(ctx, time, tideLevel, pulseIntensity) {
+  drawTidepools(ctx, time, tideLevel, pulseIntensity, interactionState = null) {
     const scaleBoost = 1 + tideLevel * 0.09;
+    const calmPools = (interactionState?.level ?? 1) === 1;
 
     for (const pool of TIDEPOOLS) {
       const rx = pool.rx * scaleBoost;
@@ -410,18 +411,20 @@ export class CoveEnvironment {
       // Clip interior for caustics, kelp, and glowing bubbles
       ctx.clip();
 
-      // Animated caustic ripples
+      // Animated caustic ripples (calm / eddy-free in Level 1)
       ctx.strokeStyle = PALETTE.caustic;
       ctx.lineWidth = 2.2;
-      for (let r = 0; r < 4; r++) {
-        const t = (time * 0.34 + pool.phase + r * 0.25) % 1;
+      for (let r = 0; r < (calmPools ? 2 : 4); r++) {
+        const t = calmPools
+          ? (0.28 + r * 0.34)
+          : (time * 0.34 + pool.phase + r * 0.25) % 1;
         const crx = rx * (0.14 + t * 0.84);
         const cry = ry * (0.14 + t * 0.84);
-        ctx.globalAlpha = (1 - t) * 0.62;
+        ctx.globalAlpha = calmPools ? 0.28 : (1 - t) * 0.62;
         ctx.beginPath();
         ctx.ellipse(
-          Math.sin(time * 0.85 + pool.phase + r) * 9,
-          Math.cos(time * 0.7 + pool.phase) * 3,
+          calmPools ? 0 : Math.sin(time * 0.85 + pool.phase + r) * 9,
+          calmPools ? 0 : Math.cos(time * 0.7 + pool.phase) * 3,
           crx,
           cry,
           0,
