@@ -52,7 +52,7 @@ window.addEventListener('DOMContentLoaded', () => {
     hud.nextLevelBtn.addEventListener('click', () => game.nextLevel());
   }
   if (hud.retryBtn) {
-    hud.retryBtn.addEventListener('click', () => game.resetRoutesAndAngles());
+    hud.retryBtn.addEventListener('click', () => game.restartCurrentLevel());
   }
   game.start();
 });

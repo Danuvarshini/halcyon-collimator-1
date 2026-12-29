@@ -48,9 +48,9 @@ export class Game {
     this.ripples = [];
     this.floatingTexts = [];
     this.eddies = [
-      { x: 520, y: 450, r: 34, baseX: 520, baseY: 455, ampX: 38, ampY: 110, speed: 0.75, phase: 0.0 },
-      { x: 890, y: 520, r: 38, baseX: 890, baseY: 515, ampX: 45, ampY: 120, speed: 0.62, phase: 2.1 },
-      { x: 1190, y: 515, r: 30, baseX: 1190, baseY: 520, ampX: 32, ampY: 95, speed: 0.85, phase: 4.2 },
+      { x: 520, y: 450, r: 30, baseX: 520, baseY: 455, ampX: 34, ampY: 110, speed: 0.58, phase: 0.0 },
+      { x: 890, y: 520, r: 34, baseX: 890, baseY: 515, ampX: 40, ampY: 120, speed: 0.48, phase: 2.1 },
+      { x: 1190, y: 515, r: 28, baseX: 1190, baseY: 520, ampX: 28, ampY: 95, speed: 0.64, phase: 4.2 },
     ];
     this.apertureHits = {};
     this.apertureCooldown = {};
@@ -215,6 +215,33 @@ export class Game {
     this.triggerPulse();
   }
 
+  restartCurrentLevel() {
+    this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
+    const tilt = Math.min(0.62, 0.28 + (this.level - 1) * 0.14);
+    const width = this.level >= 2 ? 1.6 : 1.4;
+    for (const unit of this.units) {
+      if (unit.id === 'relayA') {
+        unit.angle = -tilt;
+        unit.width = width;
+      } else if (unit.id === 'relayB') {
+        unit.angle = tilt;
+        unit.width = width;
+      } else {
+        unit.angle = 0;
+        unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
+      }
+    }
+    this.timeRemaining = Math.max(30, ROUND_DURATION - (this.level - 1) * 5);
+    this.combo = 0;
+    this.apertureHits = {};
+    this.apertureCooldown = {};
+    this.floatingTexts = [];
+    this.roundStatus = 'active';
+    if (this.hud.completeOverlay) this.hud.completeOverlay.classList.remove('visible');
+    if (this.hud.gameOverOverlay) this.hud.gameOverOverlay.classList.remove('visible');
+    this.triggerPulse();
+  }
+
   nextLevel() {
     this.level += 1;
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
@@ -334,8 +361,8 @@ export class Game {
         this.combo += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.score += 100 * this.combo;
-        const bonus = 2 + Math.min(this.combo, 4);
-        this.timeRemaining += bonus;
+        const bonus = 2 + Math.min(this.combo, 3);
+        this.timeRemaining = Math.min(99, this.timeRemaining + bonus);
         this.sound.playSuccess(this.combo);
         this.spawnRipple(ap.x, ap.y, 'rgba(77, 255, 158, ALPHA)');
         this.floatingTexts.push({
