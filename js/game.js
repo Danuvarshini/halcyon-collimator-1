@@ -166,8 +166,62 @@ export class Game {
 
   resetRoutesAndAngles() {
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
-    for (const unit of this.units) unit.angle = 0;
+    for (const unit of this.units) {
+      unit.angle = 0;
+      unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
+    }
     this.triggerPulse();
+  }
+
+  // Shortest distance from point P to segment AB for beam-vs-machinery collision
+  pointToSegmentDistance(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const lenSq = abx * abx + aby * aby;
+    if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / lenSq));
+    return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+  }
+
+  computeBeamPhysics() {
+    const unitMap = {};
+    for (const u of this.units) unitMap[u.id] = u;
+
+    const hits = [];
+    let focusSum = 0;
+    let segCount = 0;
+
+    for (const [fromId, toId] of this.routes) {
+      const a = MACHINERY_NODES[fromId];
+      const b = MACHINERY_NODES[toId];
+      const fromUnit = unitMap[fromId];
+      if (!a || !b || !fromUnit) continue;
+
+      // Alignment factor: 1.0 when perfectly aligned (0 rad), lower when tilted
+      const alignment = Math.max(0, 1 - Math.abs(fromUnit.angle) / (Math.PI * 0.5));
+      focusSum += alignment;
+      segCount += 1;
+
+      // Detect collision with every machinery node along the beam segment
+      for (const target of this.units) {
+        if (target.id === fromId) continue;
+        const pos = MACHINERY_NODES[target.id];
+        if (!pos) continue;
+        const dist = this.pointToSegmentDistance(pos.x, pos.y, a.x, a.y, b.x, b.y);
+        if (dist <= target.radius + 6) {
+          hits.push({
+            id: target.id,
+            x: pos.x,
+            y: pos.y,
+            aligned: alignment > 0.72,
+            isCollector: target.id === 'collector',
+          });
+        }
+      }
+    }
+
+    const focusFactor = segCount > 0 ? focusSum / segCount : 0;
+    return { focusFactor, hits };
   }
 
   handlePointerMove(e) {
@@ -311,6 +365,8 @@ export class Game {
       widths[u.id] = u.width;
     }
 
+    const { focusFactor, hits } = this.computeBeamPhysics();
+
     const interactionState = {
       selectedId: this.selectedId,
       hoveredId: this.hoveredId,
@@ -318,6 +374,8 @@ export class Game {
       routes: this.routes,
       angles,
       widths,
+      focusFactor,
+      hits,
       ripples: this.ripples,
       draggingFrom: this.draggingFrom,
       pointer: this.pointer,

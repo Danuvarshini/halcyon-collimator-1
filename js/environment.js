@@ -643,12 +643,16 @@ export class CoveEnvironment {
       const cy = (a.y + b.y) * 0.5 + ny * bend;
 
       const isIncoming = fromId === 'emitter';
+      // Aligned nodes produce a narrower, more intensely focused beam
+      const nodeAlign = Math.max(0, 1 - Math.abs(angle) / (Math.PI * 0.5));
+      const focusTighten = 1 - nodeAlign * 0.42;
       const baseGlow = isIncoming ? 14 : 20;
-      const glowWidth = (baseGlow * width + pulseIntensity * 18) * shimmer;
-      const coreWidth = (isIncoming ? 3 : 4) * width + pulseIntensity * 3.5;
+      const glowWidth = (baseGlow * width * focusTighten + pulseIntensity * 16) * shimmer;
+      const coreWidth = (isIncoming ? 2.8 : 3.8) * width * focusTighten + pulseIntensity * 3;
+      const glowAlpha = 0.24 + nodeAlign * 0.22 + pulseIntensity * 0.3;
 
       // Outer luminous glow curve
-      ctx.strokeStyle = `rgba(82, 240, 255, ${(0.28 + pulseIntensity * 0.34).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(82, 240, 255, ${glowAlpha.toFixed(3)})`;
       ctx.lineWidth = glowWidth;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -665,15 +669,29 @@ export class CoveEnvironment {
 
       // Animated glowing 2D beam movement streaks
       ctx.save();
-      ctx.strokeStyle = 'rgba(210, 255, 255, 0.82)';
-      ctx.lineWidth = Math.max(1.5, coreWidth * 0.45);
+      ctx.strokeStyle = 'rgba(210, 255, 255, 0.85)';
+      ctx.lineWidth = Math.max(1.4, coreWidth * 0.48);
       ctx.setLineDash([18, 28]);
-      ctx.lineDashOffset = -time * (120 + width * 35);
+      ctx.lineDashOffset = -time * (120 + nodeAlign * 80 + width * 28);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.quadraticCurveTo(cx, cy, b.x, b.y);
       ctx.stroke();
       ctx.restore();
+    }
+
+    // Collision impact flares on machinery hit by beams
+    const hits = interactionState?.hits || [];
+    for (const hit of hits) {
+      const r = (hit.isCollector ? 26 : 18) + Math.sin(time * 9) * 3 + pulseIntensity * 10;
+      const flare = ctx.createRadialGradient(hit.x, hit.y, 1, hit.x, hit.y, r);
+      flare.addColorStop(0, '#ffffff');
+      flare.addColorStop(0.45, hit.aligned ? 'rgba(110, 255, 245, 0.85)' : 'rgba(255, 214, 128, 0.72)');
+      flare.addColorStop(1, 'rgba(82, 240, 255, 0)');
+      ctx.fillStyle = flare;
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Traveling energy packet along active path
