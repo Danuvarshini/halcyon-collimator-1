@@ -36,6 +36,10 @@ window.addEventListener('DOMContentLoaded', () => {
     instructionsBtn: document.getElementById('instructions-btn'),
     instructionsBackBtn: document.getElementById('instructions-back-btn'),
     soundBtn: document.getElementById('sound-btn'),
+    settingsOverlay: document.getElementById('settings-overlay'),
+    settingSfx: document.getElementById('setting-sfx'),
+    settingAmbience: document.getElementById('setting-ambience'),
+    settingsBackBtn: document.getElementById('settings-back-btn'),
     exitBtn: document.getElementById('exit-btn'),
     pauseOverlay: document.getElementById('pause-overlay'),
     resumeBtn: document.getElementById('resume-btn'),
@@ -77,10 +81,40 @@ window.addEventListener('DOMContentLoaded', () => {
       hud.startOverlay.classList.add('visible');
     });
   }
-  if (hud.soundBtn) {
+  // Session-scoped settings persistence
+  const savedSfx = sessionStorage.getItem('hc_sfx');
+  const savedAmbience = sessionStorage.getItem('hc_ambience');
+  if (savedSfx === 'false') {
+    game.sound.muted = true;
+    if (hud.settingSfx) hud.settingSfx.checked = false;
+  }
+  if (savedAmbience === 'false') {
+    game.sound.setAmbienceEnabled(false);
+    if (hud.settingAmbience) hud.settingAmbience.checked = false;
+  }
+
+  if (hud.soundBtn && hud.settingsOverlay && hud.startOverlay) {
     hud.soundBtn.addEventListener('click', () => {
-      game.sound.muted = !game.sound.muted;
-      hud.soundBtn.textContent = game.sound.muted ? 'Sound: OFF' : 'Sound: ON';
+      hud.startOverlay.classList.remove('visible');
+      hud.settingsOverlay.classList.add('visible');
+    });
+  }
+  if (hud.settingsBackBtn && hud.settingsOverlay && hud.startOverlay) {
+    hud.settingsBackBtn.addEventListener('click', () => {
+      hud.settingsOverlay.classList.remove('visible');
+      hud.startOverlay.classList.add('visible');
+    });
+  }
+  if (hud.settingSfx) {
+    hud.settingSfx.addEventListener('change', (e) => {
+      game.sound.muted = !e.target.checked;
+      sessionStorage.setItem('hc_sfx', String(e.target.checked));
+    });
+  }
+  if (hud.settingAmbience) {
+    hud.settingAmbience.addEventListener('change', (e) => {
+      game.sound.setAmbienceEnabled(e.target.checked);
+      sessionStorage.setItem('hc_ambience', String(e.target.checked));
     });
   }
   if (hud.exitBtn) {

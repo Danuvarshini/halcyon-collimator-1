@@ -5,7 +5,16 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.ambienceEnabled = true;
+    this.ambienceGain = null;
     this.ambienceStarted = false;
+  }
+
+  setAmbienceEnabled(enabled) {
+    this.ambienceEnabled = enabled;
+    if (this.ambienceGain && this.ctx) {
+      this.ambienceGain.gain.setTargetAtTime(enabled ? 0.08 : 0.0, this.ctx.currentTime, 0.08);
+    }
   }
 
   unlock() {
@@ -47,7 +56,8 @@ export class SoundEngine {
     filter.frequency.value = 340;
 
     const gain = this.ctx.createGain();
-    gain.gain.value = 0.08;
+    gain.gain.value = this.ambienceEnabled ? 0.08 : 0.0;
+    this.ambienceGain = gain;
 
     noise.connect(filter);
     filter.connect(gain);
