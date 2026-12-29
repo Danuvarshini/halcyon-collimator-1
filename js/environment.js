@@ -667,9 +667,35 @@ export class CoveEnvironment {
       ctx.quadraticCurveTo(cx, cy, b.x, b.y);
       ctx.stroke();
 
+      // Parallel ray guides flanking the main beam toward the target aperture
+      const isParallelAligned = Math.abs(angle) <= 0.14;
+      const spread = 12 * width * (1.25 - nodeAlign * 0.45);
+      const fanOut = Math.sin(angle) * 44;
+
+      ctx.save();
+      ctx.strokeStyle = isParallelAligned
+        ? 'rgba(77, 255, 158, 0.88)'
+        : 'rgba(130, 238, 255, 0.45)';
+      ctx.lineWidth = isParallelAligned ? 2.6 : 1.6;
+      ctx.setLineDash(isParallelAligned ? [14, 10] : [8, 12]);
+      ctx.lineDashOffset = -time * (isParallelAligned ? 110 : 65);
+      for (const side of [-1, 1]) {
+        const ax = a.x + nx * side * spread;
+        const ay = a.y + ny * side * spread;
+        const bx = b.x + nx * (side * spread + fanOut);
+        const by = b.y + ny * (side * spread + fanOut);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Animated glowing 2D beam movement streaks
       ctx.save();
-      ctx.strokeStyle = 'rgba(210, 255, 255, 0.85)';
+      ctx.strokeStyle = isParallelAligned
+        ? 'rgba(150, 255, 200, 0.92)'
+        : 'rgba(210, 255, 255, 0.85)';
       ctx.lineWidth = Math.max(1.4, coreWidth * 0.48);
       ctx.setLineDash([18, 28]);
       ctx.lineDashOffset = -time * (120 + nodeAlign * 80 + width * 28);
@@ -686,7 +712,7 @@ export class CoveEnvironment {
       const r = (hit.isCollector ? 26 : 18) + Math.sin(time * 9) * 3 + pulseIntensity * 10;
       const flare = ctx.createRadialGradient(hit.x, hit.y, 1, hit.x, hit.y, r);
       flare.addColorStop(0, '#ffffff');
-      flare.addColorStop(0.45, hit.aligned ? 'rgba(110, 255, 245, 0.85)' : 'rgba(255, 214, 128, 0.72)');
+      flare.addColorStop(0.45, hit.aligned ? 'rgba(77, 255, 158, 0.9)' : 'rgba(255, 214, 128, 0.72)');
       flare.addColorStop(1, 'rgba(82, 240, 255, 0)');
       ctx.fillStyle = flare;
       ctx.beginPath();

@@ -190,6 +190,7 @@ export class Game {
     const hits = [];
     let focusSum = 0;
     let segCount = 0;
+    let alignedCount = 0;
 
     for (const [fromId, toId] of this.routes) {
       const a = MACHINERY_NODES[fromId];
@@ -199,6 +200,8 @@ export class Game {
 
       // Alignment factor: 1.0 when perfectly aligned (0 rad), lower when tilted
       const alignment = Math.max(0, 1 - Math.abs(fromUnit.angle) / (Math.PI * 0.5));
+      const isParallelAligned = Math.abs(fromUnit.angle) <= 0.14;
+      if (isParallelAligned) alignedCount += 1;
       focusSum += alignment;
       segCount += 1;
 
@@ -213,7 +216,7 @@ export class Game {
             id: target.id,
             x: pos.x,
             y: pos.y,
-            aligned: alignment > 0.72,
+            aligned: isParallelAligned,
             isCollector: target.id === 'collector',
           });
         }
@@ -221,7 +224,8 @@ export class Game {
     }
 
     const focusFactor = segCount > 0 ? focusSum / segCount : 0;
-    return { focusFactor, hits };
+    const allAligned = segCount > 0 && alignedCount === segCount;
+    return { focusFactor, hits, alignedCount, allAligned };
   }
 
   handlePointerMove(e) {
@@ -365,7 +369,12 @@ export class Game {
       widths[u.id] = u.width;
     }
 
-    const { focusFactor, hits } = this.computeBeamPhysics();
+    const { focusFactor, hits, allAligned } = this.computeBeamPhysics();
+
+    if (this.hud.state && !this.paused) {
+      this.hud.state.textContent = allAligned ? 'ALIGNED' : 'ACTIVE';
+      this.hud.state.classList.toggle('aligned', allAligned);
+    }
 
     const interactionState = {
       selectedId: this.selectedId,
@@ -375,6 +384,7 @@ export class Game {
       angles,
       widths,
       focusFactor,
+      allAligned,
       hits,
       ripples: this.ripples,
       draggingFrom: this.draggingFrom,

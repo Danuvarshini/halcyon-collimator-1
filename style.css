@@ -144,6 +144,12 @@ body {
   border-color: rgba(255, 211, 122, 0.35);
 }
 
+.state-pill.aligned {
+  color: #5effa8;
+  border-color: rgba(94, 255, 168, 0.45);
+  box-shadow: 0 0 14px rgba(94, 255, 168, 0.25);
+}
+
 @media (max-width: 600px) {
   .hud {
     padding: 12px 14px;
