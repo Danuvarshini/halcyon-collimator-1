@@ -143,6 +143,7 @@ export class CoveEnvironment {
     this.drawCables(ctx, interactionState);
     this.drawSideCliffs(ctx);
     this.drawBeam(ctx, time, pulseIntensity, interactionState);
+    this.drawEddies(ctx, time, interactionState);
     this.drawTargetApertures(ctx, time, interactionState);
     this.drawMachinery(ctx, time, pulseIntensity, interactionState);
     this.drawInteractionFeedback(ctx, time, interactionState);
@@ -673,7 +674,8 @@ export class CoveEnvironment {
       ctx.stroke();
 
       // Parallel ray guides flanking the main beam toward the target aperture
-      const isParallelAligned = Math.abs(angle) <= 0.14;
+      const isBlocked = Boolean(interactionState?.blockedSegments?.[`${seg.fromId}->${seg.toId}`]);
+      const isParallelAligned = !isBlocked && Math.abs(angle) <= 0.14;
       const spread = 12 * width * (1.25 - nodeAlign * 0.45);
       const fanOut = Math.sin(angle) * 44;
 
@@ -744,6 +746,45 @@ export class CoveEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  drawEddies(ctx, time, interactionState) {
+    const eddies = interactionState?.eddies || [];
+    for (const eddy of eddies) {
+      ctx.save();
+      ctx.translate(eddy.x, eddy.y);
+
+      // Moonlit swirling halo
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, eddy.r * 1.45);
+      halo.addColorStop(0, 'rgba(195, 225, 255, 0.42)');
+      halo.addColorStop(0.55, 'rgba(65, 130, 175, 0.28)');
+      halo.addColorStop(1, 'rgba(20, 50, 80, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, eddy.r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating concentric vortex arcs
+      for (let ring = 0; ring < 3; ring++) {
+        ctx.save();
+        ctx.rotate(time * (1.4 + ring * 0.55) * (ring % 2 === 0 ? 1 : -1) + eddy.phase);
+        ctx.strokeStyle = `rgba(180, 232, 255, ${(0.72 - ring * 0.16).toFixed(2)})`;
+        ctx.lineWidth = 2.6 - ring * 0.5;
+        ctx.setLineDash([14, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, eddy.r * (0.45 + ring * 0.28), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Subtle label
+      ctx.font = '600 9px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(210, 238, 255, 0.8)';
+      ctx.textAlign = 'center';
+      ctx.fillText('EDDY', 0, eddy.r + 12);
+
+      ctx.restore();
+    }
   }
 
   drawTargetApertures(ctx, time, interactionState) {

@@ -43,6 +43,10 @@ export class Game {
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
     this.ripples = [];
     this.floatingTexts = [];
+    this.eddies = [
+      { x: 520, y: 450, r: 34, baseX: 520, baseY: 455, ampX: 38, ampY: 110, speed: 0.75, phase: 0.0 },
+      { x: 890, y: 520, r: 38, baseX: 890, baseY: 515, ampX: 45, ampY: 120, speed: 0.62, phase: 2.1 },
+    ];
     this.apertureHits = {};
     this.apertureCooldown = {};
 
@@ -247,15 +251,30 @@ export class Game {
     let segCount = 0;
     let alignedCount = 0;
 
+    // Active moon-tide eddies on Level 2+
+    const activeEddies = this.level >= 2 ? this.eddies : [];
+    const blockedSegments = {};
+
     for (const [fromId, toId] of this.routes) {
       const a = nodes[fromId];
       const b = nodes[toId];
       const fromUnit = unitMap[fromId];
       if (!a || !b || !fromUnit) continue;
 
+      // Check if any moving moon-tide eddy temporarily blocks this beam route
+      let isBlocked = false;
+      for (const eddy of activeEddies) {
+        const eddyDist = this.pointToSegmentDistance(eddy.x, eddy.y, a.x, a.y, b.x, b.y);
+        if (eddyDist <= eddy.r + 6) {
+          isBlocked = true;
+          break;
+        }
+      }
+      blockedSegments[`${fromId}->${toId}`] = isBlocked;
+
       // Alignment factor: 1.0 when perfectly aligned (0 rad), lower when tilted
       const alignment = Math.max(0, 1 - Math.abs(fromUnit.angle) / (Math.PI * 0.5));
-      const isParallelAligned = Math.abs(fromUnit.angle) <= 0.14;
+      const isParallelAligned = !isBlocked && Math.abs(fromUnit.angle) <= 0.14;
       if (isParallelAligned) alignedCount += 1;
       focusSum += alignment;
       segCount += 1;
@@ -290,7 +309,8 @@ export class Game {
         const b = nodes[toId];
         const fromUnit = unitMap[fromId];
         if (!a || !b || !fromUnit) continue;
-        const isParallelAligned = Math.abs(fromUnit.angle) <= 0.14;
+        const isParallelAligned =
+          !blockedSegments[`${fromId}->${toId}`] && Math.abs(fromUnit.angle) <= 0.14;
         if (!isParallelAligned) continue;
         const dist = this.pointToSegmentDistance(ap.x, ap.y, a.x, a.y, b.x, b.y);
         if (dist <= ap.r + 8) {
@@ -316,7 +336,7 @@ export class Game {
       this.apertureHits[ap.id] = passed;
     }
 
-    return { focusFactor, hits, alignedCount, allAligned, activeApertures };
+    return { focusFactor, hits, alignedCount, allAligned, activeApertures, blockedSegments };
   }
 
   handlePointerMove(e) {
@@ -442,6 +462,13 @@ export class Game {
       if (this.floatingTexts[i].t >= 1) this.floatingTexts.splice(i, 1);
     }
 
+    if (this.level >= 2) {
+      for (const eddy of this.eddies) {
+        eddy.x = eddy.baseX + Math.sin(this.elapsedTime * eddy.speed * 0.7 + eddy.phase) * eddy.ampX;
+        eddy.y = eddy.baseY + Math.cos(this.elapsedTime * eddy.speed + eddy.phase) * eddy.ampY;
+      }
+    }
+
     for (const key of Object.keys(this.apertureCooldown)) {
       if (this.apertureCooldown[key] > 0) {
         this.apertureCooldown[key] = Math.max(0, this.apertureCooldown[key] - dt);
@@ -495,7 +522,7 @@ export class Game {
       widths[u.id] = u.width;
     }
 
-    const { focusFactor, hits, allAligned, activeApertures } = this.computeBeamPhysics();
+    const { focusFactor, hits, allAligned, activeApertures, blockedSegments } = this.computeBeamPhysics();
 
     const { apertures } = this.getLayout();
     const hitCount = apertures.filter((ap) => activeApertures[ap.id]).length;
@@ -556,6 +583,8 @@ export class Game {
       allAligned,
       hits,
       activeApertures,
+      blockedSegments,
+      eddies: this.level >= 2 ? this.eddies : [],
       ripples: this.ripples,
       floatingTexts: this.floatingTexts,
       draggingFrom: this.draggingFrom,
