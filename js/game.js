@@ -8,6 +8,7 @@ const DEFAULT_ROUTES = [
 ];
 
 const SELECTABLE_ORDER = ['emitter', 'relayA', 'relayB', 'collector'];
+const ROUND_DURATION = 45;
 
 export class Game {
   constructor(canvas, hud) {
@@ -21,6 +22,8 @@ export class Game {
     this.paused = false;
     this.lastTime = 0;
     this.elapsedTime = 0;
+    this.timeRemaining = ROUND_DURATION;
+    this.roundStatus = 'active'; // 'active' | 'complete' | 'expired'
     this.pulseIntensity = 0;
     this.rafId = null;
 
@@ -172,6 +175,8 @@ export class Game {
       unit.angle = 0;
       unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
     }
+    this.timeRemaining = ROUND_DURATION;
+    this.roundStatus = 'active';
     this.triggerPulse();
   }
 
@@ -379,6 +384,20 @@ export class Game {
       }
     }
 
+    if (this.roundStatus === 'active') {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      if (this.timeRemaining <= 0) {
+        this.roundStatus = 'expired';
+      }
+    }
+
+    if (this.hud.time) {
+      const secs = Math.ceil(this.timeRemaining);
+      this.hud.time.textContent = `${secs}s`;
+      this.hud.time.classList.toggle('warning', secs <= 15 && secs > 7);
+      this.hud.time.classList.toggle('danger', secs <= 7);
+    }
+
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
     if (this.hud.tide) {
       this.hud.tide.textContent = tideLevel < 0.35 ? 'LOW' : tideLevel < 0.72 ? 'MID' : 'HIGH';
@@ -405,9 +424,24 @@ export class Game {
 
     const { focusFactor, hits, allAligned, activeApertures } = this.computeBeamPhysics();
 
+    const allAperturesHit = TARGET_APERTURES.every((ap) => activeApertures[ap.id]);
+    if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
+      this.roundStatus = 'complete';
+    }
+
     if (this.hud.state && !this.paused) {
-      this.hud.state.textContent = allAligned ? 'ALIGNED' : 'ACTIVE';
-      this.hud.state.classList.toggle('aligned', allAligned);
+      if (this.roundStatus === 'expired') {
+        this.hud.state.textContent = 'TIME UP';
+        this.hud.state.classList.remove('aligned');
+        this.hud.state.classList.add('paused');
+      } else if (this.roundStatus === 'complete' || allAligned) {
+        this.hud.state.textContent = this.roundStatus === 'complete' ? 'COMPLETE' : 'ALIGNED';
+        this.hud.state.classList.remove('paused');
+        this.hud.state.classList.add('aligned');
+      } else {
+        this.hud.state.textContent = 'ACTIVE';
+        this.hud.state.classList.remove('aligned', 'paused');
+      }
     }
 
     const interactionState = {

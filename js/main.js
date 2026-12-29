@@ -5,6 +5,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (!canvas) return;
 
   const hud = {
+    time: document.getElementById('hud-time'),
     tide: document.getElementById('hud-tide'),
     beam: document.getElementById('hud-beam'),
     state: document.getElementById('hud-state'),

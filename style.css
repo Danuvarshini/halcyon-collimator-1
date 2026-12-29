@@ -114,6 +114,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.pill-value.warning {
+  color: #ffd37a;
+}
+
+.pill-value.danger {
+  color: #ff7a7a;
+}
+
 .hint-pill {
   color: rgba(226, 244, 249, 0.85);
 }
