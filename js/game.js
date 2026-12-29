@@ -1,5 +1,6 @@
 import { getLevelLayout, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 import { CoveEnvironment } from './environment.js';
+import { SoundEngine } from './audio.js';
 
 const DEFAULT_ROUTES = [
   ['emitter', 'relayA'],
@@ -17,6 +18,7 @@ export class Game {
     this.hud = hud;
 
     this.environment = new CoveEnvironment();
+    this.sound = new SoundEngine();
 
     this.running = false;
     this.paused = false;
@@ -149,6 +151,7 @@ export class Game {
 
   selectUnit(id) {
     this.selectedId = id;
+    this.sound.playSelect();
     const pos = this.getLayout().nodes[id];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(127, 248, 255, ALPHA)');
   }
@@ -157,6 +160,7 @@ export class Game {
     const unit = this.units.find((u) => u.id === this.selectedId);
     if (!unit || !unit.adjustable) return;
     unit.angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, unit.angle + deltaRad));
+    this.sound.playRotate();
     const pos = this.getLayout().nodes[unit.id];
     if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 224, 140, ALPHA)');
   }
@@ -331,6 +335,7 @@ export class Game {
         this.score += 100 * this.combo;
         const bonus = 2 + Math.min(this.combo, 4);
         this.timeRemaining += bonus;
+        this.sound.playSuccess(this.combo);
         this.spawnRipple(ap.x, ap.y, 'rgba(77, 255, 158, ALPHA)');
         this.floatingTexts.push({
           x: ap.x,
@@ -427,6 +432,7 @@ export class Game {
   }
 
   triggerPulse() {
+    this.sound.playPulse();
     this.pulseIntensity = 1.0;
   }
 
