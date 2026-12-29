@@ -1,5 +1,13 @@
-import { VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
+import { MACHINERY_NODES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 import { CoveEnvironment } from './environment.js';
+
+const DEFAULT_ROUTES = [
+  ['emitter', 'relayA'],
+  ['relayA', 'relayB'],
+  ['relayB', 'collector'],
+];
+
+const SELECTABLE_ORDER = ['emitter', 'relayA', 'relayB', 'collector'];
 
 export class Game {
   constructor(canvas, hud) {
@@ -16,6 +24,19 @@ export class Game {
     this.pulseIntensity = 0;
     this.rafId = null;
 
+    this.units = [
+      { id: 'emitter', label: 'EMITTER', radius: 54, adjustable: true, angle: 0 },
+      { id: 'relayA', label: 'RELAY A', radius: 36, adjustable: true, angle: 0 },
+      { id: 'relayB', label: 'RELAY B', radius: 36, adjustable: true, angle: 0 },
+      { id: 'collector', label: 'COLLECTOR', radius: 52, adjustable: false, angle: 0 },
+    ];
+    this.selectedId = 'relayA';
+    this.hoveredId = null;
+    this.draggingFrom = null;
+    this.pointer = null;
+    this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
+    this.ripples = [];
+
     this.viewport = {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -27,7 +48,10 @@ export class Game {
 
     this.handleResize = this.handleResize.bind(this);
     this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
+    this.handleWheel = this.handleWheel.bind(this);
     this.loop = this.loop.bind(this);
   }
 
@@ -35,7 +59,10 @@ export class Game {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
+    this.canvas.addEventListener('pointermove', this.handlePointerMove);
     this.canvas.addEventListener('pointerdown', this.handlePointerDown);
+    window.addEventListener('pointerup', this.handlePointerUp);
+    this.canvas.addEventListener('wheel', this.handleWheel, { passive: false });
 
     this.running = true;
     this.lastTime = performance.now();
@@ -47,7 +74,10 @@ export class Game {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
+    this.canvas.removeEventListener('pointermove', this.handlePointerMove);
     this.canvas.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+    this.canvas.removeEventListener('wheel', this.handleWheel);
   }
 
   handleResize() {
@@ -60,7 +90,6 @@ export class Game {
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
 
-    // Cover-style scaling keeps the full sheltered cove visible and responsive
     const scaleX = width / VIRTUAL_WIDTH;
     const scaleY = height / VIRTUAL_HEIGHT;
     const scale = Math.max(scaleX, scaleY);
@@ -75,18 +104,135 @@ export class Game {
     };
   }
 
-  handleKeyDown(e) {
-    if (e.code === 'Space') {
-      e.preventDefault();
+  screenToWorld(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = (clientX - rect.left - this.viewport.offsetX) / this.viewport.scale;
+    const y = (clientY - rect.top - this.viewport.offsetY) / this.viewport.scale;
+    return { x, y };
+  }
+
+  findUnitAt(wx, wy) {
+    for (const unit of this.units) {
+      const pos = MACHINERY_NODES[unit.id];
+      const dx = wx - pos.x;
+      const dy = wy - pos.y;
+      if (dx * dx + dy * dy <= (unit.radius + 14) * (unit.radius + 14)) {
+        return unit;
+      }
+    }
+    return null;
+  }
+
+  spawnRipple(x, y, color = 'rgba(120, 250, 255, ALPHA)') {
+    this.ripples.push({ x, y, t: 0, color });
+  }
+
+  selectUnit(id) {
+    this.selectedId = id;
+    const pos = MACHINERY_NODES[id];
+    if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(127, 248, 255, ALPHA)');
+  }
+
+  rotateSelected(deltaRad) {
+    const unit = this.units.find((u) => u.id === this.selectedId);
+    if (!unit || !unit.adjustable) return;
+    unit.angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, unit.angle + deltaRad));
+    const pos = MACHINERY_NODES[unit.id];
+    if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 224, 140, ALPHA)');
+  }
+
+  routeBetween(fromId, toId) {
+    if (!fromId || !toId || fromId === toId) return;
+    if (fromId === 'collector') return;
+
+    const existing = this.routes.findIndex(([a]) => a === fromId);
+    if (existing >= 0) {
+      this.routes[existing] = [fromId, toId];
+    } else {
+      this.routes.push([fromId, toId]);
+    }
+    const pos = MACHINERY_NODES[toId];
+    if (pos) this.spawnRipple(pos.x, pos.y, 'rgba(255, 214, 118, ALPHA)');
+    this.triggerPulse();
+  }
+
+  resetRoutesAndAngles() {
+    this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
+    for (const unit of this.units) unit.angle = 0;
+    this.triggerPulse();
+  }
+
+  handlePointerMove(e) {
+    const pt = this.screenToWorld(e.clientX, e.clientY);
+    this.pointer = pt;
+    const hit = this.findUnitAt(pt.x, pt.y);
+    this.hoveredId = hit ? hit.id : null;
+    this.canvas.style.cursor = hit ? 'pointer' : this.draggingFrom ? 'grabbing' : 'crosshair';
+  }
+
+  handlePointerDown(e) {
+    if (this.paused) return;
+    const pt = this.screenToWorld(e.clientX, e.clientY);
+    this.pointer = pt;
+    const hit = this.findUnitAt(pt.x, pt.y);
+
+    if (hit) {
+      if (e.shiftKey && this.selectedId && this.selectedId !== hit.id) {
+        this.routeBetween(this.selectedId, hit.id);
+      } else {
+        this.selectUnit(hit.id);
+        if (hit.adjustable) this.draggingFrom = hit.id;
+      }
+    } else {
+      this.spawnRipple(pt.x, pt.y, 'rgba(94, 242, 255, ALPHA)');
       this.triggerPulse();
-    } else if (e.key.toLowerCase() === 'p') {
-      this.togglePause();
     }
   }
 
-  handlePointerDown() {
-    if (!this.paused) {
+  handlePointerUp(e) {
+    if (!this.draggingFrom) return;
+    const pt = this.screenToWorld(e.clientX, e.clientY);
+    const hit = this.findUnitAt(pt.x, pt.y);
+    if (hit && hit.id !== this.draggingFrom) {
+      this.routeBetween(this.draggingFrom, hit.id);
+      this.selectedId = hit.id;
+    }
+    this.draggingFrom = null;
+  }
+
+  handleWheel(e) {
+    if (this.paused) return;
+    e.preventDefault();
+    const step = e.deltaY > 0 ? 0.12 : -0.12;
+    this.rotateSelected(step);
+  }
+
+  handleKeyDown(e) {
+    const key = e.key.toLowerCase();
+    if (e.code === 'Space') {
+      e.preventDefault();
       this.triggerPulse();
+    } else if (key === 'p') {
+      this.togglePause();
+    } else if (key === 'tab') {
+      e.preventDefault();
+      const idx = SELECTABLE_ORDER.indexOf(this.selectedId);
+      const next = SELECTABLE_ORDER[(idx + 1) % SELECTABLE_ORDER.length];
+      this.selectUnit(next);
+    } else if (key === '1') {
+      this.selectUnit('emitter');
+    } else if (key === '2') {
+      this.selectUnit('relayA');
+    } else if (key === '3') {
+      this.selectUnit('relayB');
+    } else if (key === '4') {
+      this.selectUnit('collector');
+    } else if (key === 'q' || key === 'arrowleft') {
+      this.rotateSelected(-0.14);
+    } else if (key === 'e' || key === 'arrowright') {
+      this.rotateSelected(0.14);
+    } else if (key === 'r') {
+      this.resetRoutesAndAngles();
     }
   }
 
@@ -107,7 +253,7 @@ export class Game {
 
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
-    const dt = Math.min(rawDt, 0.05); // clamp dt for tab switches
+    const dt = Math.min(rawDt, 0.05);
 
     if (!this.paused) {
       this.update(dt);
@@ -122,13 +268,20 @@ export class Game {
     this.pulseIntensity = Math.max(0, this.pulseIntensity - dt * 1.45);
     this.environment.update(dt, this.elapsedTime);
 
-    // Slow oscillating tide cycle (0..1)
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      this.ripples[i].t += dt * 1.9;
+      if (this.ripples[i].t >= 1) this.ripples.splice(i, 1);
+    }
+
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
     if (this.hud.tide) {
       this.hud.tide.textContent = tideLevel < 0.35 ? 'LOW' : tideLevel < 0.72 ? 'MID' : 'HIGH';
     }
     if (this.hud.beam) {
-      const coherence = Math.min(100, Math.round(96 + Math.sin(this.elapsedTime * 1.8) * 2 + this.pulseIntensity * 4));
+      const reachesCollector = this.routes.some(([, toId]) => toId === 'collector');
+      const anglePenalty = this.units.reduce((sum, u) => sum + Math.abs(u.angle), 0) * 6;
+      const base = reachesCollector ? 98 - anglePenalty : 62 - anglePenalty;
+      const coherence = Math.max(12, Math.min(100, Math.round(base + this.pulseIntensity * 4)));
       this.hud.beam.textContent = `${coherence}%`;
     }
   }
@@ -137,15 +290,28 @@ export class Game {
     const { ctx, viewport } = this;
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
 
+    const angles = {};
+    for (const u of this.units) angles[u.id] = u.angle;
+
+    const interactionState = {
+      selectedId: this.selectedId,
+      hoveredId: this.hoveredId,
+      units: this.units,
+      routes: this.routes,
+      angles,
+      ripples: this.ripples,
+      draggingFrom: this.draggingFrom,
+      pointer: this.pointer,
+    };
+
     ctx.save();
     ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
     ctx.clearRect(0, 0, viewport.width, viewport.height);
 
-    // Transform into virtual 1600x900 cove coordinate space
     ctx.translate(viewport.offsetX, viewport.offsetY);
     ctx.scale(viewport.scale, viewport.scale);
 
-    this.environment.draw(ctx, this.elapsedTime, tideLevel, this.pulseIntensity);
+    this.environment.draw(ctx, this.elapsedTime, tideLevel, this.pulseIntensity, interactionState);
     ctx.restore();
   }
 }

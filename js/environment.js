@@ -131,7 +131,7 @@ export class CoveEnvironment {
     }
   }
 
-  draw(ctx, time, tideLevel, pulseIntensity) {
+  draw(ctx, time, tideLevel, pulseIntensity, interactionState = null) {
     this.drawSkyAndSun(ctx, time);
     this.drawBirds(ctx, time);
     this.drawDistantCliffs(ctx);
@@ -140,12 +140,13 @@ export class CoveEnvironment {
     this.drawCoveFloor(ctx, time, tideLevel);
     this.drawTidepools(ctx, time, tideLevel, pulseIntensity);
     this.drawCoveRocks(ctx, time, pulseIntensity);
-    this.drawCables(ctx);
+    this.drawCables(ctx, interactionState);
     this.drawSideCliffs(ctx);
-    this.drawBeam(ctx, time, pulseIntensity);
-    this.drawMachinery(ctx, time, pulseIntensity);
+    this.drawBeam(ctx, time, pulseIntensity, interactionState);
+    this.drawMachinery(ctx, time, pulseIntensity, interactionState);
+    this.drawInteractionFeedback(ctx, time, interactionState);
     this.drawMotes(ctx, time, pulseIntensity);
-    this.drawAtmosphereVignette(ctx, time);
+    this.drawAtmosphereVignette(ctx);
   }
 
   drawSkyAndSun(ctx, time) {
@@ -507,8 +508,14 @@ export class CoveEnvironment {
     }
   }
 
-  drawCables(ctx) {
+  drawCables(ctx, interactionState) {
     const { emitter, relayA, relayB, collector } = MACHINERY_NODES;
+    const routes = interactionState?.routes || [
+      ['emitter', 'relayA'],
+      ['relayA', 'relayB'],
+      ['relayB', 'collector'],
+    ];
+
     ctx.save();
     ctx.strokeStyle = PALETTE.cable;
     ctx.lineWidth = 6;
@@ -521,9 +528,11 @@ export class CoveEnvironment {
       ctx.stroke();
     };
 
-    drawSag(emitter, relayA, 110);
-    drawSag(relayA, relayB, 95);
-    drawSag(relayB, collector, 105);
+    for (const [fromId, toId] of routes) {
+      const a = MACHINERY_NODES[fromId];
+      const b = MACHINERY_NODES[toId];
+      if (a && b) drawSag(a, b, 102);
+    }
     ctx.restore();
   }
 
@@ -595,13 +604,17 @@ export class CoveEnvironment {
     ctx.stroke();
   }
 
-  drawBeam(ctx, time, pulseIntensity) {
-    const { emitter, relayA, relayB, collector } = MACHINERY_NODES;
-    const segments = [
-      [emitter, relayA],
-      [relayA, relayB],
-      [relayB, collector],
+  drawBeam(ctx, time, pulseIntensity, interactionState) {
+    const routes = interactionState?.routes || [
+      ['emitter', 'relayA'],
+      ['relayA', 'relayB'],
+      ['relayB', 'collector'],
     ];
+    const segments = routes
+      .map(([fromId, toId]) => [MACHINERY_NODES[fromId], MACHINERY_NODES[toId]])
+      .filter(([a, b]) => a && b);
+
+    if (segments.length === 0) return;
 
     const shimmer = 0.85 + Math.sin(time * 7.5) * 0.15;
     const glowWidth = (20 + pulseIntensity * 24) * shimmer;
@@ -629,8 +642,8 @@ export class CoveEnvironment {
 
     // Traveling energy packet
     const t = (time * 0.55) % 1;
-    const segIdx = Math.min(2, Math.floor(t * 3));
-    const localT = t * 3 - segIdx;
+    const segIdx = Math.min(segments.length - 1, Math.floor(t * segments.length));
+    const localT = t * segments.length - segIdx;
     const [pA, pB] = segments[segIdx];
     const px = pA.x + (pB.x - pA.x) * localT;
     const py = pA.y + (pB.y - pA.y) * localT;
@@ -647,14 +660,96 @@ export class CoveEnvironment {
     ctx.restore();
   }
 
-  drawMachinery(ctx, time, pulseIntensity) {
-    this.drawEmitter(ctx, MACHINERY_NODES.emitter, time, pulseIntensity);
-    this.drawRelay(ctx, MACHINERY_NODES.relayA, time, pulseIntensity, 0.0);
-    this.drawRelay(ctx, MACHINERY_NODES.relayB, time, pulseIntensity, 1.8);
+  drawMachinery(ctx, time, pulseIntensity, interactionState) {
+    const angles = interactionState?.angles || {};
+    this.drawEmitter(ctx, MACHINERY_NODES.emitter, time, pulseIntensity, angles.emitter || 0);
+    this.drawRelay(ctx, MACHINERY_NODES.relayA, time, pulseIntensity, 0.0, angles.relayA || 0);
+    this.drawRelay(ctx, MACHINERY_NODES.relayB, time, pulseIntensity, 1.8, angles.relayB || 0);
     this.drawCollector(ctx, MACHINERY_NODES.collector, time, pulseIntensity);
   }
 
-  drawEmitter(ctx, pos, time, pulseIntensity) {
+  drawInteractionFeedback(ctx, time, interactionState) {
+    if (!interactionState) return;
+    const { selectedId, hoveredId, units, ripples, draggingFrom, pointer } = interactionState;
+
+    // Expanding feedback ripples on click / select / route
+    for (const r of ripples) {
+      const alpha = Math.max(0, 1 - r.t);
+      ctx.save();
+      ctx.strokeStyle = r.color.replace('ALPHA', (alpha * 0.85).toFixed(3));
+      ctx.lineWidth = 3 * alpha + 1;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 26 + r.t * 58, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Active drag-routing preview line
+    if (draggingFrom && pointer && MACHINERY_NODES[draggingFrom]) {
+      const start = MACHINERY_NODES[draggingFrom];
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = 'rgba(255, 224, 140, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(pointer.x, pointer.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Hover & selection rings + compact status label
+    for (const unit of units) {
+      const pos = MACHINERY_NODES[unit.id];
+      if (!pos) continue;
+      const isSelected = unit.id === selectedId;
+      const isHovered = unit.id === hoveredId;
+      if (!isSelected && !isHovered) continue;
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+
+      const radius = unit.radius + (isSelected ? 10 : 6);
+      ctx.strokeStyle = isSelected ? '#7ff8ff' : 'rgba(255, 232, 168, 0.78)';
+      ctx.lineWidth = isSelected ? 3 : 2;
+      if (isSelected) {
+        ctx.setLineDash([10, 7]);
+        ctx.lineDashOffset = -time * 28;
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Floating unit label badge
+      const deg = Math.round(((unit.angle || 0) * 180) / Math.PI);
+      const label = unit.adjustable
+        ? `${unit.label} · ${deg >= 0 ? '+' : ''}${deg}°`
+        : unit.label;
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 20;
+      const bh = 26;
+      const by = -radius - 36;
+
+      ctx.fillStyle = 'rgba(10, 24, 34, 0.82)';
+      ctx.strokeStyle = isSelected ? 'rgba(127, 248, 255, 0.65)' : 'rgba(255, 232, 168, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-bw / 2, by, bw, bh, 13);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isSelected ? '#d8ffff' : '#fff3d1';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, by + bh / 2 + 0.5);
+
+      ctx.restore();
+    }
+  }
+
+  drawEmitter(ctx, pos, time, pulseIntensity, userAngle = 0) {
     ctx.save();
     ctx.translate(pos.x, pos.y);
 
@@ -687,7 +782,7 @@ export class CoveEnvironment {
     ctx.fill();
 
     ctx.save();
-    ctx.rotate(time * 0.45);
+    ctx.rotate(time * 0.45 + userAngle);
     ctx.strokeStyle = PALETTE.brassLight;
     ctx.lineWidth = 5;
     ctx.setLineDash([18, 10]);
@@ -709,7 +804,7 @@ export class CoveEnvironment {
     ctx.restore();
   }
 
-  drawRelay(ctx, pos, time, pulseIntensity, phase) {
+  drawRelay(ctx, pos, time, pulseIntensity, phase, userAngle = 0) {
     ctx.save();
     ctx.translate(pos.x, pos.y);
 
@@ -730,7 +825,7 @@ export class CoveEnvironment {
     ctx.fill();
 
     ctx.save();
-    ctx.rotate(Math.sin(time * 0.7 + phase) * 0.14);
+    ctx.rotate(Math.sin(time * 0.7 + phase) * 0.08 + userAngle);
     ctx.strokeStyle = PALETTE.hullLight;
     ctx.lineWidth = 5;
     ctx.beginPath();
