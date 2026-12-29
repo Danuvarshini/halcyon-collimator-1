@@ -1,4 +1,4 @@
-import { PALETTE, TIDEPOOLS, MACHINERY_NODES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
+import { PALETTE, TIDEPOOLS, MACHINERY_NODES, TARGET_APERTURES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 
 export class CoveEnvironment {
   constructor() {
@@ -143,6 +143,7 @@ export class CoveEnvironment {
     this.drawCables(ctx, interactionState);
     this.drawSideCliffs(ctx);
     this.drawBeam(ctx, time, pulseIntensity, interactionState);
+    this.drawTargetApertures(ctx, time, interactionState);
     this.drawMachinery(ctx, time, pulseIntensity, interactionState);
     this.drawInteractionFeedback(ctx, time, interactionState);
     this.drawMotes(ctx, time, pulseIntensity);
@@ -739,6 +740,62 @@ export class CoveEnvironment {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  drawTargetApertures(ctx, time, interactionState) {
+    const activeMap = interactionState?.activeApertures || {};
+    for (const ap of TARGET_APERTURES) {
+      const active = Boolean(activeMap[ap.id]);
+      const pulse = 0.8 + 0.2 * Math.sin(time * 3.2 + ap.phase);
+      const r = ap.r + (active ? 3 : 0);
+
+      ctx.save();
+      ctx.translate(ap.x, ap.y);
+
+      // Ambient halo
+      ctx.globalCompositeOperation = 'screen';
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.1);
+      if (active) {
+        halo.addColorStop(0, `rgba(120, 255, 185, ${(0.55 * pulse).toFixed(3)})`);
+        halo.addColorStop(0.5, `rgba(77, 255, 158, ${(0.24 * pulse).toFixed(3)})`);
+      } else {
+        halo.addColorStop(0, `rgba(100, 240, 255, ${(0.35 * pulse).toFixed(3)})`);
+        halo.addColorStop(0.5, `rgba(60, 190, 220, ${(0.12 * pulse).toFixed(3)})`);
+      }
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Outer aperture ring
+      ctx.strokeStyle = active ? '#4dff9e' : 'rgba(130, 240, 255, 0.72)';
+      ctx.lineWidth = active ? 3.5 : 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner rotating target ticks
+      ctx.save();
+      ctx.rotate(time * (active ? 1.4 : 0.45) + ap.phase);
+      ctx.strokeStyle = active ? '#b8ffd6' : 'rgba(200, 248, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Subtle label underneath
+      ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = active ? '#9dffcb' : 'rgba(195, 240, 250, 0.72)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(active ? `${ap.label} OK` : ap.label, 0, r + 6);
+
+      ctx.restore();
+    }
   }
 
   drawMachinery(ctx, time, pulseIntensity, interactionState) {

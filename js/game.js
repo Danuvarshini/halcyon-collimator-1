@@ -1,4 +1,4 @@
-import { MACHINERY_NODES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
+import { MACHINERY_NODES, TARGET_APERTURES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './config.js';
 import { CoveEnvironment } from './environment.js';
 
 const DEFAULT_ROUTES = [
@@ -36,6 +36,8 @@ export class Game {
     this.pointer = null;
     this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
     this.ripples = [];
+    this.apertureHits = {};
+    this.apertureCooldown = {};
 
     this.viewport = {
       width: window.innerWidth,
@@ -225,7 +227,33 @@ export class Game {
 
     const focusFactor = segCount > 0 ? focusSum / segCount : 0;
     const allAligned = segCount > 0 && alignedCount === segCount;
-    return { focusFactor, hits, alignedCount, allAligned };
+
+    // Detect clean parallel-ray passes through target apertures
+    const activeApertures = {};
+    for (const ap of TARGET_APERTURES) {
+      let passed = false;
+      for (const [fromId, toId] of this.routes) {
+        const a = MACHINERY_NODES[fromId];
+        const b = MACHINERY_NODES[toId];
+        const fromUnit = unitMap[fromId];
+        if (!a || !b || !fromUnit) continue;
+        const isParallelAligned = Math.abs(fromUnit.angle) <= 0.14;
+        if (!isParallelAligned) continue;
+        const dist = this.pointToSegmentDistance(ap.x, ap.y, a.x, a.y, b.x, b.y);
+        if (dist <= ap.r + 8) {
+          passed = true;
+          break;
+        }
+      }
+      activeApertures[ap.id] = passed;
+      if (passed && !this.apertureHits[ap.id] && (this.apertureCooldown[ap.id] || 0) <= 0) {
+        this.spawnRipple(ap.x, ap.y, 'rgba(77, 255, 158, ALPHA)');
+        this.apertureCooldown[ap.id] = 0.8;
+      }
+      this.apertureHits[ap.id] = passed;
+    }
+
+    return { focusFactor, hits, alignedCount, allAligned, activeApertures };
   }
 
   handlePointerMove(e) {
@@ -345,6 +373,12 @@ export class Game {
       if (this.ripples[i].t >= 1) this.ripples.splice(i, 1);
     }
 
+    for (const key of Object.keys(this.apertureCooldown)) {
+      if (this.apertureCooldown[key] > 0) {
+        this.apertureCooldown[key] = Math.max(0, this.apertureCooldown[key] - dt);
+      }
+    }
+
     const tideLevel = 0.5 + 0.5 * Math.sin(this.elapsedTime * 0.22 - Math.PI / 2);
     if (this.hud.tide) {
       this.hud.tide.textContent = tideLevel < 0.35 ? 'LOW' : tideLevel < 0.72 ? 'MID' : 'HIGH';
@@ -369,7 +403,7 @@ export class Game {
       widths[u.id] = u.width;
     }
 
-    const { focusFactor, hits, allAligned } = this.computeBeamPhysics();
+    const { focusFactor, hits, allAligned, activeApertures } = this.computeBeamPhysics();
 
     if (this.hud.state && !this.paused) {
       this.hud.state.textContent = allAligned ? 'ALIGNED' : 'ACTIVE';
@@ -386,6 +420,7 @@ export class Game {
       focusFactor,
       allAligned,
       hits,
+      activeApertures,
       ripples: this.ripples,
       draggingFrom: this.draggingFrom,
       pointer: this.pointer,

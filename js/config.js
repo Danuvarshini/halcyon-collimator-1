@@ -62,3 +62,9 @@ export const MACHINERY_NODES = {
   relayB: { x: 970, y: 515 },
   collector: { x: 1345, y: 470 },
 };
+
+export const TARGET_APERTURES = [
+  { id: 'ap1', x: 430, y: 530, r: 22, label: 'AP-1', phase: 0.0 },
+  { id: 'ap2', x: 792, y: 535, r: 22, label: 'AP-2', phase: 1.9 },
+  { id: 'ap3', x: 1158, y: 492, r: 22, label: 'AP-3', phase: 3.4 },
+];
