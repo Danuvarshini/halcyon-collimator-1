@@ -28,7 +28,9 @@ export class Game {
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
     this.maxCombo = 0;
+    this.successfulPasses = 0;
     this.score = 0;
+    this.highScore = Number(localStorage.getItem('hc_high_score') || 0);
     this.level = 1;
     this.unlockedLevel = 1;
     this.completedLevels = { 1: false, 2: false };
@@ -208,7 +210,9 @@ export class Game {
     this.timeRemaining = ROUND_DURATION;
     this.combo = 0;
     this.maxCombo = 0;
+    this.successfulPasses = 0;
     this.score = 0;
+    this.highScore = Number(localStorage.getItem('hc_high_score') || 0);
     this.level = 1;
     this.floatingTexts = [];
     this.roundStatus = 'active';
@@ -361,8 +365,13 @@ export class Game {
       activeApertures[ap.id] = passed;
       if (passed && !this.apertureHits[ap.id] && (this.apertureCooldown[ap.id] || 0) <= 0) {
         this.combo += 1;
+        this.successfulPasses += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.score += 100 * this.combo;
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          localStorage.setItem('hc_high_score', String(this.highScore));
+        }
         const bonus = 2 + Math.min(this.combo, 3);
         this.timeRemaining = Math.min(99, this.timeRemaining + bonus);
         this.sound.playSuccess(this.combo);
@@ -587,6 +596,9 @@ export class Game {
     if (this.hud.score) {
       this.hud.score.textContent = `${this.score}`;
     }
+    if (this.hud.best) {
+      this.hud.best.textContent = `${this.highScore}`;
+    }
     if (this.hud.level) {
       this.hud.level.textContent = `${this.level}`;
     }
@@ -650,7 +662,10 @@ export class Game {
           : `LEVEL ${this.level} COMPLETE`;
       }
       if (this.hud.completeScore) this.hud.completeScore.textContent = `${this.score}`;
+      if (this.hud.completeBest) this.hud.completeBest.textContent = `${this.highScore}`;
+      if (this.hud.completePasses) this.hud.completePasses.textContent = `${this.successfulPasses}`;
       if (this.hud.completeCombo) this.hud.completeCombo.textContent = `${this.maxCombo}x`;
+      if (this.hud.completeObj) this.hud.completeObj.textContent = `${hitCount}/${apertures.length}`;
       if (this.hud.completeTime) this.hud.completeTime.textContent = `${Math.ceil(this.timeRemaining)}s`;
       if (this.hud.nextLevelBtn) {
         this.hud.nextLevelBtn.textContent = isFinalLevel ? 'Play Again' : 'Proceed to Level 2 →';

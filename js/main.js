@@ -7,6 +7,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const hud = {
     level: document.getElementById('hud-level'),
     score: document.getElementById('hud-score'),
+    best: document.getElementById('hud-best'),
     objective: document.getElementById('hud-objective'),
     time: document.getElementById('hud-time'),
     combo: document.getElementById('hud-combo'),
@@ -16,7 +17,10 @@ window.addEventListener('DOMContentLoaded', () => {
     completeOverlay: document.getElementById('level-complete-overlay'),
     completeEyebrow: document.getElementById('complete-eyebrow'),
     completeScore: document.getElementById('complete-score'),
+    completeBest: document.getElementById('complete-best'),
+    completePasses: document.getElementById('complete-passes'),
     completeCombo: document.getElementById('complete-combo'),
+    completeObj: document.getElementById('complete-obj'),
     completeTime: document.getElementById('complete-time'),
     nextLevelBtn: document.getElementById('next-level-btn'),
     gameOverOverlay: document.getElementById('game-over-overlay'),
