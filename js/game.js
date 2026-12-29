@@ -21,6 +21,7 @@ export class Game {
     this.sound = new SoundEngine();
 
     this.running = false;
+    this.started = false;
     this.paused = false;
     this.lastTime = 0;
     this.elapsedTime = 0;
@@ -436,8 +437,30 @@ export class Game {
     this.pulseIntensity = 1.0;
   }
 
+  startFromMenu() {
+    this.started = true;
+    this.paused = false;
+    this.sound.unlock();
+    if (this.hud.startOverlay) this.hud.startOverlay.classList.remove('visible');
+    if (this.hud.pauseOverlay) this.hud.pauseOverlay.classList.remove('visible');
+    this.resetRoutesAndAngles();
+  }
+
+  returnToMenu() {
+    this.started = false;
+    this.paused = false;
+    if (this.hud.pauseOverlay) this.hud.pauseOverlay.classList.remove('visible');
+    if (this.hud.completeOverlay) this.hud.completeOverlay.classList.remove('visible');
+    if (this.hud.gameOverOverlay) this.hud.gameOverOverlay.classList.remove('visible');
+    if (this.hud.startOverlay) this.hud.startOverlay.classList.add('visible');
+  }
+
   togglePause() {
+    if (!this.started) return;
     this.paused = !this.paused;
+    if (this.hud.pauseOverlay) {
+      this.hud.pauseOverlay.classList.toggle('visible', this.paused);
+    }
     if (this.hud.state) {
       this.hud.state.textContent = this.paused ? 'PAUSED' : 'ACTIVE';
       this.hud.state.classList.toggle('paused', this.paused);
@@ -488,7 +511,7 @@ export class Game {
       }
     }
 
-    if (this.roundStatus === 'active') {
+    if (this.started && this.roundStatus === 'active') {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
       if (this.timeRemaining <= 0) {
         this.roundStatus = 'expired';

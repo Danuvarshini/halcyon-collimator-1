@@ -24,9 +24,30 @@ window.addEventListener('DOMContentLoaded', () => {
     overScore: document.getElementById('over-score'),
     overCombo: document.getElementById('over-combo'),
     retryBtn: document.getElementById('retry-btn'),
+    startOverlay: document.getElementById('start-overlay'),
+    playBtn: document.getElementById('play-btn'),
+    pauseOverlay: document.getElementById('pause-overlay'),
+    resumeBtn: document.getElementById('resume-btn'),
+    pauseRestartBtn: document.getElementById('pause-restart-btn'),
+    pauseMenuBtn: document.getElementById('pause-menu-btn'),
   };
 
   const game = new Game(canvas, hud);
+  if (hud.playBtn) {
+    hud.playBtn.addEventListener('click', () => game.startFromMenu());
+  }
+  if (hud.resumeBtn) {
+    hud.resumeBtn.addEventListener('click', () => game.togglePause());
+  }
+  if (hud.pauseRestartBtn) {
+    hud.pauseRestartBtn.addEventListener('click', () => {
+      game.togglePause();
+      game.resetRoutesAndAngles();
+    });
+  }
+  if (hud.pauseMenuBtn) {
+    hud.pauseMenuBtn.addEventListener('click', () => game.returnToMenu());
+  }
   if (hud.nextLevelBtn) {
     hud.nextLevelBtn.addEventListener('click', () => game.nextLevel());
   }

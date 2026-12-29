@@ -67,6 +67,31 @@
       <div class="state-pill" id="hud-state">ACTIVE</div>
     </footer>
 
+    <div class="modal-overlay visible" id="start-overlay" aria-live="polite">
+      <div class="modal-card">
+        <div class="modal-eyebrow">SHELTERED COVE · 2D</div>
+        <h2 class="modal-title">HALCYON COLLIMATOR</h2>
+        <p class="modal-subtitle">
+          Narrow, align, and route particle beams through glowing tidepool apertures before the tide runs out.
+        </p>
+        <button type="button" class="modal-btn" id="play-btn">
+          Play
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="pause-overlay" aria-live="polite">
+      <div class="modal-card">
+        <div class="modal-eyebrow">PAUSED</div>
+        <h2 class="modal-title">Game Paused</h2>
+        <div class="modal-actions">
+          <button type="button" class="modal-btn" id="resume-btn">Resume</button>
+          <button type="button" class="modal-btn modal-btn-secondary" id="pause-restart-btn">Restart</button>
+          <button type="button" class="modal-btn modal-btn-secondary" id="pause-menu-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="level-complete-overlay" aria-live="polite">
       <div class="modal-card">
         <div class="modal-eyebrow" id="complete-eyebrow">LEVEL 1 COMPLETE</div>

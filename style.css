@@ -288,6 +288,30 @@ body {
   box-shadow: 0 8px 22px rgba(255, 107, 107, 0.38);
 }
 
+.modal-subtitle {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgba(210, 238, 245, 0.78);
+  margin-bottom: 22px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6f4f7;
+  border: 1px solid rgba(155, 228, 240, 0.28);
+}
+
+.modal-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
 @media (max-width: 600px) {
   .hud {
     padding: 12px 14px;
