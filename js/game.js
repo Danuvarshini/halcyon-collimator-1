@@ -193,6 +193,32 @@ export class Game {
     this.level = 1;
     this.floatingTexts = [];
     this.roundStatus = 'active';
+    if (this.hud.completeOverlay) this.hud.completeOverlay.classList.remove('visible');
+    this.triggerPulse();
+  }
+
+  nextLevel() {
+    this.level += 1;
+    this.routes = DEFAULT_ROUTES.map(([a, b]) => [a, b]);
+    const tilt = Math.min(0.62, 0.28 + (this.level - 1) * 0.14);
+    for (const unit of this.units) {
+      if (unit.id === 'relayA') {
+        unit.angle = -tilt;
+        unit.width = 1.6;
+      } else if (unit.id === 'relayB') {
+        unit.angle = tilt;
+        unit.width = 1.6;
+      } else {
+        unit.angle = 0;
+        unit.width = unit.id === 'emitter' ? 0.7 : 1.0;
+      }
+    }
+    this.timeRemaining = Math.max(30, ROUND_DURATION - (this.level - 1) * 5);
+    this.apertureHits = {};
+    this.apertureCooldown = {};
+    this.floatingTexts = [];
+    this.roundStatus = 'active';
+    if (this.hud.completeOverlay) this.hud.completeOverlay.classList.remove('visible');
     this.triggerPulse();
   }
 
@@ -484,6 +510,16 @@ export class Game {
     }
     if (this.roundStatus === 'active' && allAligned && allAperturesHit) {
       this.roundStatus = 'complete';
+      if (this.hud.completeEyebrow) {
+        this.hud.completeEyebrow.textContent = `LEVEL ${this.level} COMPLETE`;
+      }
+      if (this.hud.completeScore) this.hud.completeScore.textContent = `${this.score}`;
+      if (this.hud.completeCombo) this.hud.completeCombo.textContent = `${this.combo}x`;
+      if (this.hud.completeTime) this.hud.completeTime.textContent = `${Math.ceil(this.timeRemaining)}s`;
+      if (this.hud.nextLevelBtn) {
+        this.hud.nextLevelBtn.textContent = `Proceed to Level ${this.level + 1} →`;
+      }
+      if (this.hud.completeOverlay) this.hud.completeOverlay.classList.add('visible');
     }
 
     if (this.hud.state && !this.paused) {

@@ -13,8 +13,17 @@ window.addEventListener('DOMContentLoaded', () => {
     tide: document.getElementById('hud-tide'),
     beam: document.getElementById('hud-beam'),
     state: document.getElementById('hud-state'),
+    completeOverlay: document.getElementById('level-complete-overlay'),
+    completeEyebrow: document.getElementById('complete-eyebrow'),
+    completeScore: document.getElementById('complete-score'),
+    completeCombo: document.getElementById('complete-combo'),
+    completeTime: document.getElementById('complete-time'),
+    nextLevelBtn: document.getElementById('next-level-btn'),
   };
 
   const game = new Game(canvas, hud);
+  if (hud.nextLevelBtn) {
+    hud.nextLevelBtn.addEventListener('click', () => game.nextLevel());
+  }
   game.start();
 });

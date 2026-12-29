@@ -66,6 +66,30 @@
       </div>
       <div class="state-pill" id="hud-state">ACTIVE</div>
     </footer>
+
+    <div class="modal-overlay" id="level-complete-overlay" aria-live="polite">
+      <div class="modal-card">
+        <div class="modal-eyebrow" id="complete-eyebrow">LEVEL 1 COMPLETE</div>
+        <h2 class="modal-title">Collimator Synchronized</h2>
+        <div class="modal-stats">
+          <div class="modal-stat">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="complete-score">0</span>
+          </div>
+          <div class="modal-stat">
+            <span class="stat-label">COMBO</span>
+            <span class="stat-value" id="complete-combo">0x</span>
+          </div>
+          <div class="modal-stat">
+            <span class="stat-label">TIME LEFT</span>
+            <span class="stat-value" id="complete-time">0s</span>
+          </div>
+        </div>
+        <button type="button" class="modal-btn" id="next-level-btn">
+          Proceed to Level 2 →
+        </button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>
