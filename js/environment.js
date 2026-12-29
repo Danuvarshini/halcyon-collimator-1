@@ -2,40 +2,106 @@ import { PALETTE, TIDEPOOLS, MACHINERY_NODES, VIRTUAL_WIDTH, VIRTUAL_HEIGHT } fr
 
 export class CoveEnvironment {
   constructor() {
-    this.motes = this.createMotes(48);
+    this.motes = this.createMotes(64);
+    this.bubbles = this.createBubbles(36);
+    this.mist = this.createMist(10);
+    this.stars = this.createStars(42);
+    this.pebbles = this.createPebbles(85);
+    this.rocks = [
+      { x: 315, y: 668, rx: 46, ry: 22, h: 24, shade: '#243540' },
+      { x: 540, y: 720, rx: 38, ry: 18, h: 18, shade: '#1e2e38' },
+      { x: 685, y: 642, rx: 28, ry: 13, h: 14, shade: '#293c47' },
+      { x: 895, y: 665, rx: 34, ry: 16, h: 17, shade: '#1d2d37' },
+      { x: 965, y: 765, rx: 42, ry: 18, h: 16, shade: '#23343f' },
+      { x: 1245, y: 678, rx: 50, ry: 23, h: 26, shade: '#1c2b34' },
+      { x: 245, y: 785, rx: 64, ry: 28, h: 30, shade: '#16232c' },
+      { x: 1355, y: 790, rx: 68, ry: 30, h: 32, shade: '#16232c' },
+    ];
     this.birds = [
       { x: 420, y: 185, speed: 24, amp: 14, phase: 0.2, scale: 0.9 },
       { x: 510, y: 160, speed: 20, amp: 10, phase: 1.6, scale: 0.72 },
       { x: 1080, y: 210, speed: 18, amp: 12, phase: 3.4, scale: 0.8 },
     ];
-    this.pebbles = this.createPebbles(70);
+  }
+
+  createStars(count) {
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * VIRTUAL_WIDTH,
+        y: Math.random() * 210,
+        r: 0.7 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    return stars;
   }
 
   createMotes(count) {
     const motes = [];
     for (let i = 0; i < count; i++) {
+      const fromPool = i < count * 0.65;
+      const pool = TIDEPOOLS[i % TIDEPOOLS.length];
       motes.push({
-        x: Math.random() * VIRTUAL_WIDTH,
-        y: 340 + Math.random() * 500,
-        r: 1 + Math.random() * 2.2,
+        x: fromPool
+          ? pool.x + (Math.random() - 0.5) * pool.rx * 1.8
+          : Math.random() * VIRTUAL_WIDTH,
+        y: fromPool
+          ? pool.y + (Math.random() - 0.5) * pool.ry * 1.4
+          : 340 + Math.random() * 500,
+        r: 1.1 + Math.random() * 2.4,
         vx: (Math.random() - 0.5) * 14,
-        vy: -6 - Math.random() * 12,
-        alpha: 0.25 + Math.random() * 0.55,
+        vy: -8 - Math.random() * 15,
+        alpha: 0.3 + Math.random() * 0.55,
+        warm: Math.random() > 0.78,
         phase: Math.random() * Math.PI * 2,
       });
     }
     return motes;
   }
 
+  createBubbles(count) {
+    const bubbles = [];
+    for (let i = 0; i < count; i++) {
+      const pool = TIDEPOOLS[i % TIDEPOOLS.length];
+      bubbles.push({
+        pool,
+        ox: (Math.random() - 0.5) * pool.rx * 1.35,
+        oy: (Math.random() - 0.5) * pool.ry * 0.9,
+        r: 1.5 + Math.random() * 2.8,
+        speed: 0.25 + Math.random() * 0.45,
+        phase: Math.random(),
+      });
+    }
+    return bubbles;
+  }
+
+  createMist(count) {
+    const mist = [];
+    for (let i = 0; i < count; i++) {
+      mist.push({
+        x: Math.random() * VIRTUAL_WIDTH,
+        y: 440 + Math.random() * 220,
+        rx: 180 + Math.random() * 220,
+        ry: 40 + Math.random() * 45,
+        speed: 10 + Math.random() * 12,
+        alpha: 0.04 + Math.random() * 0.045,
+      });
+    }
+    return mist;
+  }
+
   createPebbles(count) {
     const pebbles = [];
     for (let i = 0; i < count; i++) {
       pebbles.push({
-        x: 120 + Math.random() * 1360,
-        y: 590 + Math.random() * 280,
+        x: 110 + Math.random() * 1380,
+        y: 590 + Math.random() * 285,
         rx: 4 + Math.random() * 12,
         ry: 2 + Math.random() * 5,
-        shade: Math.random() > 0.5 ? 'rgba(30, 44, 52, 0.35)' : 'rgba(218, 206, 184, 0.25)',
+        shade: Math.random() > 0.48
+          ? 'rgba(22, 34, 42, 0.4)'
+          : 'rgba(218, 210, 192, 0.2)',
       });
     }
     return pebbles;
@@ -43,14 +109,20 @@ export class CoveEnvironment {
 
   update(dt, time) {
     for (const mote of this.motes) {
-      mote.x += mote.vx * dt + Math.sin(time * 0.7 + mote.phase) * 6 * dt;
+      mote.x += mote.vx * dt + Math.sin(time * 0.8 + mote.phase) * 7 * dt;
       mote.y += mote.vy * dt;
-      if (mote.y < 300) {
-        mote.y = 850;
-        mote.x = Math.random() * VIRTUAL_WIDTH;
+      if (mote.y < 320) {
+        const pool = TIDEPOOLS[Math.floor(Math.random() * TIDEPOOLS.length)];
+        mote.y = pool.y + (Math.random() - 0.5) * pool.ry;
+        mote.x = pool.x + (Math.random() - 0.5) * pool.rx * 1.5;
       }
       if (mote.x < 0) mote.x += VIRTUAL_WIDTH;
       if (mote.x > VIRTUAL_WIDTH) mote.x -= VIRTUAL_WIDTH;
+    }
+
+    for (const m of this.mist) {
+      m.x += m.speed * dt;
+      if (m.x - m.rx > VIRTUAL_WIDTH) m.x = -m.rx;
     }
 
     for (const bird of this.birds) {
@@ -64,49 +136,64 @@ export class CoveEnvironment {
     this.drawBirds(ctx, time);
     this.drawDistantCliffs(ctx);
     this.drawOcean(ctx, time, tideLevel);
+    this.drawMist(ctx);
     this.drawCoveFloor(ctx, time, tideLevel);
-    this.drawTidepools(ctx, time, tideLevel);
+    this.drawTidepools(ctx, time, tideLevel, pulseIntensity);
+    this.drawCoveRocks(ctx, time, pulseIntensity);
     this.drawCables(ctx);
     this.drawSideCliffs(ctx);
     this.drawBeam(ctx, time, pulseIntensity);
     this.drawMachinery(ctx, time, pulseIntensity);
     this.drawMotes(ctx, time, pulseIntensity);
+    this.drawAtmosphereVignette(ctx, time);
   }
 
   drawSkyAndSun(ctx, time) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 430);
+    const sky = ctx.createLinearGradient(0, 0, 0, 440);
     sky.addColorStop(0, PALETTE.skyTop);
-    sky.addColorStop(0.58, PALETTE.skyMid);
-    sky.addColorStop(1, PALETTE.skyHorizon);
+    sky.addColorStop(0.52, PALETTE.skyMid);
+    sky.addColorStop(0.84, PALETTE.skyHorizon);
+    sky.addColorStop(1, PALETTE.skyWarm);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIRTUAL_WIDTH, 460);
 
+    // Subtle high-sky stars
+    for (const s of this.stars) {
+      const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 1.4 + s.phase));
+      ctx.fillStyle = `rgba(220, 245, 255, ${(0.45 * twinkle).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Low golden sun halo through coastal mist
     const sunX = 810;
-    const sunY = 265 + Math.sin(time * 0.15) * 4;
-    const halo = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 320);
-    halo.addColorStop(0, 'rgba(255, 244, 214, 0.92)');
-    halo.addColorStop(0.18, 'rgba(255, 224, 168, 0.48)');
-    halo.addColorStop(0.55, 'rgba(130, 200, 205, 0.16)');
-    halo.addColorStop(1, 'rgba(130, 200, 205, 0)');
+    const sunY = 270 + Math.sin(time * 0.15) * 3;
+    const halo = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 360);
+    halo.addColorStop(0, 'rgba(255, 246, 218, 0.95)');
+    halo.addColorStop(0.16, 'rgba(255, 224, 168, 0.52)');
+    halo.addColorStop(0.52, 'rgba(130, 210, 215, 0.18)');
+    halo.addColorStop(1, 'rgba(130, 210, 215, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(sunX, sunY, 320, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, 360, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft light shafts
+    // Volumetric light shafts drifting gently across the cove
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (let i = -2; i <= 2; i++) {
-      const grad = ctx.createLinearGradient(sunX, sunY, sunX + i * 240, 760);
-      grad.addColorStop(0, 'rgba(255, 238, 198, 0.08)');
-      grad.addColorStop(1, 'rgba(255, 238, 198, 0)');
+      const drift = Math.sin(time * 0.18 + i) * 24;
+      const grad = ctx.createLinearGradient(sunX, sunY, sunX + i * 250 + drift, 780);
+      grad.addColorStop(0, 'rgba(255, 236, 192, 0.09)');
+      grad.addColorStop(0.65, 'rgba(140, 230, 230, 0.03)');
+      grad.addColorStop(1, 'rgba(140, 230, 230, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(sunX - 18, sunY);
-      ctx.lineTo(sunX + 18, sunY);
-      ctx.lineTo(sunX + i * 260 + 110, 760);
-      ctx.lineTo(sunX + i * 260 - 110, 760);
+      ctx.moveTo(sunX - 20, sunY);
+      ctx.lineTo(sunX + 20, sunY);
+      ctx.lineTo(sunX + i * 270 + drift + 125, 780);
+      ctx.lineTo(sunX + i * 270 + drift - 125, 780);
       ctx.closePath();
       ctx.fill();
     }
@@ -114,7 +201,7 @@ export class CoveEnvironment {
   }
 
   drawBirds(ctx, time) {
-    ctx.strokeStyle = 'rgba(24, 48, 60, 0.55)';
+    ctx.strokeStyle = 'rgba(20, 40, 52, 0.58)';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     for (const b of this.birds) {
@@ -130,12 +217,12 @@ export class CoveEnvironment {
   }
 
   drawDistantCliffs(ctx) {
-    // Back sea stacks framing the sheltered cove opening
-    ctx.fillStyle = '#244654';
+    // Far hazy ridges
+    ctx.fillStyle = '#1f3f4e';
     ctx.beginPath();
     ctx.moveTo(0, 420);
     ctx.lineTo(140, 290);
-    ctx.lineTo(290, 250);
+    ctx.lineTo(290, 245);
     ctx.lineTo(440, 315);
     ctx.lineTo(540, 385);
     ctx.lineTo(540, 450);
@@ -146,20 +233,20 @@ export class CoveEnvironment {
     ctx.beginPath();
     ctx.moveTo(1060, 450);
     ctx.lineTo(1140, 330);
-    ctx.lineTo(1270, 235);
-    ctx.lineTo(1450, 210);
+    ctx.lineTo(1270, 232);
+    ctx.lineTo(1450, 208);
     ctx.lineTo(1600, 290);
     ctx.lineTo(1600, 450);
     ctx.closePath();
     ctx.fill();
 
-    // Small silhouette arch island in the far cove mouth
-    ctx.fillStyle = '#2c5563';
+    // Sea arch island silhouette in the far cove mouth
+    ctx.fillStyle = '#254a57';
     ctx.beginPath();
-    ctx.moveTo(640, 412);
-    ctx.lineTo(685, 368);
-    ctx.lineTo(750, 358);
-    ctx.lineTo(790, 412);
+    ctx.moveTo(635, 412);
+    ctx.lineTo(682, 366);
+    ctx.lineTo(752, 354);
+    ctx.lineTo(796, 412);
     ctx.closePath();
     ctx.fill();
   }
@@ -167,31 +254,45 @@ export class CoveEnvironment {
   drawOcean(ctx, time, tideLevel) {
     const horizonY = 408;
     const shoreY = 582 - tideLevel * 28;
-    const water = ctx.createLinearGradient(0, horizonY, 0, shoreY + 40);
+    const water = ctx.createLinearGradient(0, horizonY, 0, shoreY + 50);
     water.addColorStop(0, PALETTE.oceanDeep);
-    water.addColorStop(0.55, PALETTE.oceanMid);
+    water.addColorStop(0.5, PALETTE.oceanMid);
     water.addColorStop(1, PALETTE.oceanShallow);
     ctx.fillStyle = water;
-    ctx.fillRect(0, horizonY, VIRTUAL_WIDTH, shoreY - horizonY + 80);
+    ctx.fillRect(0, horizonY, VIRTUAL_WIDTH, shoreY - horizonY + 90);
 
     // Sun shimmer path across water
     ctx.save();
-    for (let i = 0; i < 18; i++) {
-      const y = horizonY + 12 + i * 9.5;
-      const spread = 24 + i * 11;
-      const wave = Math.sin(time * 2.1 + i * 0.9) * 14;
-      const alpha = Math.max(0.04, 0.28 - i * 0.012);
+    for (let i = 0; i < 20; i++) {
+      const y = horizonY + 10 + i * 9;
+      const spread = 24 + i * 12;
+      const wave = Math.sin(time * 2.0 + i * 0.85) * 16;
+      const alpha = Math.max(0.04, 0.34 - i * 0.013);
       ctx.fillStyle = `rgba(255, 240, 200, ${alpha.toFixed(3)})`;
       ctx.fillRect(810 - spread / 2 + wave, y, spread, 2.2);
     }
+
+    // Animated horizontal wave crests
+    ctx.strokeStyle = 'rgba(185, 242, 248, 0.2)';
+    ctx.lineWidth = 2;
+    for (let row = 0; row < 5; row++) {
+      const wy = horizonY + 26 + row * 28;
+      ctx.beginPath();
+      for (let x = 0; x <= VIRTUAL_WIDTH; x += 36) {
+        const y = wy + Math.sin(x * 0.01 + time * (1.2 + row * 0.15) + row) * 3.5;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
 
-    // Gentle rolling foam line at the shoreline
+    // Rolling foam shoreline
     ctx.save();
     ctx.strokeStyle = PALETTE.foam;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    for (let x = 0; x <= VIRTUAL_WIDTH; x += 24) {
+    for (let x = 0; x <= VIRTUAL_WIDTH; x += 22) {
       const y =
         shoreY +
         Math.sin(x * 0.008 + time * 1.6) * 7 +
@@ -202,10 +303,10 @@ export class CoveEnvironment {
     ctx.stroke();
 
     // Secondary soft inner wash line
-    ctx.strokeStyle = 'rgba(225, 248, 252, 0.28)';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(205, 250, 255, 0.28)';
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    for (let x = 0; x <= VIRTUAL_WIDTH; x += 24) {
+    for (let x = 0; x <= VIRTUAL_WIDTH; x += 22) {
       const y =
         shoreY +
         14 +
@@ -217,12 +318,27 @@ export class CoveEnvironment {
     ctx.restore();
   }
 
+  drawMist(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (const m of this.mist) {
+      const g = ctx.createRadialGradient(m.x, m.y, 10, m.x, m.y, m.rx);
+      g.addColorStop(0, `rgba(195, 240, 245, ${m.alpha.toFixed(3)})`);
+      g.addColorStop(1, 'rgba(195, 240, 245, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawCoveFloor(ctx, time, tideLevel) {
     const shoreY = 582 - tideLevel * 28;
     const sandGrad = ctx.createLinearGradient(0, shoreY, 0, VIRTUAL_HEIGHT);
     sandGrad.addColorStop(0, PALETTE.sandWet);
     sandGrad.addColorStop(0.28, PALETTE.sandMid);
-    sandGrad.addColorStop(1, '#4b4b48');
+    sandGrad.addColorStop(1, '#31373a');
     ctx.fillStyle = sandGrad;
 
     ctx.beginPath();
@@ -239,7 +355,6 @@ export class CoveEnvironment {
     ctx.closePath();
     ctx.fill();
 
-    // Subtle scattered pebbles
     for (const p of this.pebbles) {
       ctx.fillStyle = p.shade;
       ctx.beginPath();
@@ -248,47 +363,62 @@ export class CoveEnvironment {
     }
   }
 
-  drawTidepools(ctx, time, tideLevel) {
+  drawTidepools(ctx, time, tideLevel, pulseIntensity) {
     const scaleBoost = 1 + tideLevel * 0.09;
 
     for (const pool of TIDEPOOLS) {
       const rx = pool.rx * scaleBoost;
       const ry = pool.ry * scaleBoost;
+      const glowPulse = 0.78 + 0.22 * Math.sin(time * 1.7 + pool.phase) + pulseIntensity * 0.35;
+
+      // Ambient bioluminescent halo cast onto surrounding wet sand
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const ambient = ctx.createRadialGradient(pool.x, pool.y, rx * 0.25, pool.x, pool.y, rx * 1.55);
+      ambient.addColorStop(0, `rgba(68, 245, 232, ${(0.28 * glowPulse).toFixed(3)})`);
+      ambient.addColorStop(0.55, `rgba(40, 190, 200, ${(0.1 * glowPulse).toFixed(3)})`);
+      ambient.addColorStop(1, 'rgba(40, 190, 200, 0)');
+      ctx.fillStyle = ambient;
+      ctx.beginPath();
+      ctx.ellipse(pool.x, pool.y, rx * 1.55, ry * 1.85, pool.rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       ctx.save();
       ctx.translate(pool.x, pool.y);
       ctx.rotate(pool.rot);
 
       // Damp dark rock rim
-      ctx.fillStyle = 'rgba(28, 36, 40, 0.55)';
+      ctx.fillStyle = 'rgba(20, 30, 36, 0.72)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, rx + 10, ry + 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, rx + 11, ry + 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Pool water gradient
-      const waterGrad = ctx.createRadialGradient(0, -ry * 0.25, rx * 0.1, 0, 0, rx);
-      waterGrad.addColorStop(0, PALETTE.poolShallow);
-      waterGrad.addColorStop(0.55, PALETTE.poolMid);
+      // Luminous pool water gradient
+      const waterGrad = ctx.createRadialGradient(0, -ry * 0.15, rx * 0.08, 0, 0, rx);
+      waterGrad.addColorStop(0, '#62fff0');
+      waterGrad.addColorStop(0.42, PALETTE.poolShallow);
+      waterGrad.addColorStop(0.75, PALETTE.poolMid);
       waterGrad.addColorStop(1, PALETTE.poolDeep);
       ctx.fillStyle = waterGrad;
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Clip interior for caustics and swaying kelp
+      // Clip interior for caustics, kelp, and glowing bubbles
       ctx.clip();
 
-      // Animated caustic rings
+      // Animated caustic ripples
       ctx.strokeStyle = PALETTE.caustic;
-      ctx.lineWidth = 2;
-      for (let r = 0; r < 3; r++) {
-        const t = ((time * 0.35 + pool.phase + r * 0.33) % 1);
-        const crx = rx * (0.18 + t * 0.78);
-        const cry = ry * (0.18 + t * 0.78);
-        ctx.globalAlpha = (1 - t) * 0.55;
+      ctx.lineWidth = 2.2;
+      for (let r = 0; r < 4; r++) {
+        const t = (time * 0.34 + pool.phase + r * 0.25) % 1;
+        const crx = rx * (0.14 + t * 0.84);
+        const cry = ry * (0.14 + t * 0.84);
+        ctx.globalAlpha = (1 - t) * 0.62;
         ctx.beginPath();
         ctx.ellipse(
-          Math.sin(time * 0.8 + pool.phase + r) * 8,
+          Math.sin(time * 0.85 + pool.phase + r) * 9,
           Math.cos(time * 0.7 + pool.phase) * 3,
           crx,
           cry,
@@ -300,8 +430,8 @@ export class CoveEnvironment {
       }
       ctx.globalAlpha = 1;
 
-      // Subtle swaying kelp ribbons inside the pool
-      ctx.strokeStyle = 'rgba(28, 92, 74, 0.55)';
+      // Subtle swaying kelp ribbons
+      ctx.strokeStyle = 'rgba(20, 88, 74, 0.6)';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       for (let k = -1; k <= 1; k++) {
@@ -309,17 +439,71 @@ export class CoveEnvironment {
         const sway = Math.sin(time * 1.4 + pool.phase + k) * 9;
         ctx.beginPath();
         ctx.moveTo(kx, ry * 0.85);
-        ctx.quadraticCurveTo(kx + sway, 0, kx - sway * 0.5, -ry * 0.4);
+        ctx.quadraticCurveTo(kx + sway, 0, kx - sway * 0.5, -ry * 0.42);
         ctx.stroke();
       }
 
       // Soft sky glint highlight
-      ctx.fillStyle = 'rgba(218, 252, 255, 0.16)';
+      ctx.fillStyle = 'rgba(225, 255, 255, 0.22)';
       ctx.beginPath();
-      ctx.ellipse(-rx * 0.22, -ry * 0.34, rx * 0.36, ry * 0.18, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(-rx * 0.22, -ry * 0.34, rx * 0.38, ry * 0.19, -0.1, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
+
+      // Subtle glowing waterline rim
+      ctx.save();
+      ctx.translate(pool.x, pool.y);
+      ctx.rotate(pool.rot);
+      ctx.strokeStyle = `rgba(110, 255, 245, ${(0.35 * glowPulse).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Rising bioluminescent bubbles on tidepools
+    ctx.save();
+    for (const b of this.bubbles) {
+      const cycle = (time * b.speed + b.phase) % 1;
+      const x = b.pool.x + b.ox + Math.sin(time * 2 + b.phase * 6) * 4;
+      const y = b.pool.y + b.oy - cycle * 18;
+      const alpha = Math.sin(cycle * Math.PI) * 0.72;
+      ctx.fillStyle = `rgba(190, 255, 252, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, b.r * (0.7 + cycle * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawCoveRocks(ctx, time, pulseIntensity) {
+    const rimGlow = 0.2 + pulseIntensity * 0.18 + Math.sin(time * 1.5) * 0.04;
+    for (const r of this.rocks) {
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(10, 18, 24, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y + 6, r.rx * 1.08, r.ry * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main basalt rock dome
+      ctx.fillStyle = r.shade;
+      ctx.beginPath();
+      ctx.moveTo(r.x - r.rx, r.y);
+      ctx.quadraticCurveTo(r.x - r.rx * 0.65, r.y - r.h * 1.25, r.x, r.y - r.h);
+      ctx.quadraticCurveTo(r.x + r.rx * 0.7, r.y - r.h * 1.15, r.x + r.rx, r.y);
+      ctx.quadraticCurveTo(r.x, r.y + r.ry * 0.85, r.x - r.rx, r.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle teal bounce-light along the bottom edge facing the glowing tidepools
+      ctx.strokeStyle = `rgba(92, 245, 236, ${rimGlow.toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x - r.rx * 0.78, r.y + 2);
+      ctx.quadraticCurveTo(r.x, r.y + r.ry * 0.72, r.x + r.rx * 0.78, r.y + 2);
+      ctx.stroke();
     }
   }
 
@@ -368,6 +552,15 @@ export class CoveEnvironment {
     ctx.closePath();
     ctx.fill();
 
+    // Rim highlight on left cliff
+    ctx.strokeStyle = PALETTE.cliffRim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(130, 350);
+    ctx.lineTo(240, 470);
+    ctx.lineTo(355, 520);
+    ctx.stroke();
+
     // Right basalt outcrop supporting the collector
     ctx.fillStyle = PALETTE.cliffDark;
     ctx.beginPath();
@@ -391,6 +584,15 @@ export class CoveEnvironment {
     ctx.lineTo(VIRTUAL_WIDTH, 665);
     ctx.closePath();
     ctx.fill();
+
+    // Rim highlight on right cliff
+    ctx.strokeStyle = PALETTE.cliffRim;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(1450, 330);
+    ctx.lineTo(1330, 455);
+    ctx.lineTo(1235, 515);
+    ctx.stroke();
   }
 
   drawBeam(ctx, time, pulseIntensity) {
@@ -402,23 +604,21 @@ export class CoveEnvironment {
     ];
 
     const shimmer = 0.85 + Math.sin(time * 7.5) * 0.15;
-    const glowWidth = (18 + pulseIntensity * 22) * shimmer;
-    const coreWidth = 4 + pulseIntensity * 5;
+    const glowWidth = (20 + pulseIntensity * 24) * shimmer;
+    const coreWidth = 4.2 + pulseIntensity * 5;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.lineCap = 'round';
 
     for (const [a, b] of segments) {
-      // Outer cyan glow
-      ctx.strokeStyle = `rgba(82, 240, 255, ${(0.28 + pulseIntensity * 0.35).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(82, 240, 255, ${(0.3 + pulseIntensity * 0.36).toFixed(3)})`;
       ctx.lineWidth = glowWidth;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
 
-      // Inner bright core
       ctx.strokeStyle = PALETTE.beamCore;
       ctx.lineWidth = coreWidth;
       ctx.beginPath();
@@ -427,21 +627,21 @@ export class CoveEnvironment {
       ctx.stroke();
     }
 
-    // Traveling pulse packet
+    // Traveling energy packet
     const t = (time * 0.55) % 1;
     const segIdx = Math.min(2, Math.floor(t * 3));
-    const localT = (t * 3) - segIdx;
+    const localT = t * 3 - segIdx;
     const [pA, pB] = segments[segIdx];
     const px = pA.x + (pB.x - pA.x) * localT;
     const py = pA.y + (pB.y - pA.y) * localT;
 
-    const pkt = ctx.createRadialGradient(px, py, 2, px, py, 28 + pulseIntensity * 18);
+    const pkt = ctx.createRadialGradient(px, py, 2, px, py, 30 + pulseIntensity * 20);
     pkt.addColorStop(0, '#ffffff');
     pkt.addColorStop(0.4, PALETTE.beamGlow);
     pkt.addColorStop(1, 'rgba(82, 240, 255, 0)');
     ctx.fillStyle = pkt;
     ctx.beginPath();
-    ctx.arc(px, py, 28 + pulseIntensity * 18, 0, Math.PI * 2);
+    ctx.arc(px, py, 30 + pulseIntensity * 20, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -458,7 +658,6 @@ export class CoveEnvironment {
     ctx.save();
     ctx.translate(pos.x, pos.y);
 
-    // Pedestal base
     ctx.fillStyle = PALETTE.hullDark;
     ctx.beginPath();
     ctx.moveTo(-48, 86);
@@ -468,7 +667,6 @@ export class CoveEnvironment {
     ctx.closePath();
     ctx.fill();
 
-    // Brass stabilizer struts
     ctx.strokeStyle = PALETTE.brassLight;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -478,7 +676,6 @@ export class CoveEnvironment {
     ctx.lineTo(52, 92);
     ctx.stroke();
 
-    // Outer ceramic/steel collimator ring
     ctx.fillStyle = PALETTE.hullLight;
     ctx.beginPath();
     ctx.arc(0, 0, 52, 0, Math.PI * 2);
@@ -489,7 +686,6 @@ export class CoveEnvironment {
     ctx.arc(0, 0, 40, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating brass aperture ring
     ctx.save();
     ctx.rotate(time * 0.45);
     ctx.strokeStyle = PALETTE.brassLight;
@@ -500,15 +696,14 @@ export class CoveEnvironment {
     ctx.stroke();
     ctx.restore();
 
-    // Glowing core
     const r = 18 + pulseIntensity * 10;
-    const core = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.9);
+    const core = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.0);
     core.addColorStop(0, '#ffffff');
     core.addColorStop(0.45, PALETTE.beamGlow);
     core.addColorStop(1, 'rgba(82, 240, 255, 0)');
     ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 2.0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -518,7 +713,6 @@ export class CoveEnvironment {
     ctx.save();
     ctx.translate(pos.x, pos.y);
 
-    // Tripod legs anchored in cove sand/water
     ctx.strokeStyle = PALETTE.hullDark;
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -530,13 +724,11 @@ export class CoveEnvironment {
     ctx.lineTo(0, 92);
     ctx.stroke();
 
-    // Lens cradle
     ctx.fillStyle = PALETTE.brassDark;
     ctx.beginPath();
     ctx.arc(0, 0, 30, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating lens frame
     ctx.save();
     ctx.rotate(Math.sin(time * 0.7 + phase) * 0.14);
     ctx.strokeStyle = PALETTE.hullLight;
@@ -545,8 +737,7 @@ export class CoveEnvironment {
     ctx.ellipse(0, 0, 16, 29, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Translucent cyan focusing lens
-    ctx.fillStyle = `rgba(110, 245, 255, ${(0.42 + pulseIntensity * 0.35).toFixed(3)})`;
+    ctx.fillStyle = `rgba(110, 245, 255, ${(0.45 + pulseIntensity * 0.35).toFixed(3)})`;
     ctx.beginPath();
     ctx.ellipse(0, 0, 12, 24, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -559,7 +750,6 @@ export class CoveEnvironment {
     ctx.save();
     ctx.translate(pos.x, pos.y);
 
-    // Heavy tower base
     ctx.fillStyle = PALETTE.hullDark;
     ctx.beginPath();
     ctx.moveTo(-42, 92);
@@ -569,7 +759,6 @@ export class CoveEnvironment {
     ctx.closePath();
     ctx.fill();
 
-    // Dish facing left toward relayB
     ctx.save();
     ctx.rotate(-0.18);
     ctx.fillStyle = PALETTE.hullLight;
@@ -585,18 +774,16 @@ export class CoveEnvironment {
     ctx.stroke();
     ctx.restore();
 
-    // Glowing receiver node
     const glowR = 14 + Math.sin(time * 4) * 2 + pulseIntensity * 12;
-    const glow = ctx.createRadialGradient(-22, 0, 2, -22, 0, glowR * 2);
+    const glow = ctx.createRadialGradient(-22, 0, 2, -22, 0, glowR * 2.1);
     glow.addColorStop(0, '#fff7dc');
     glow.addColorStop(0.5, PALETTE.beamWarm);
     glow.addColorStop(1, 'rgba(255, 202, 114, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(-22, 0, glowR * 2, 0, Math.PI * 2);
+    ctx.arc(-22, 0, glowR * 2.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Capacitor bars on base
     for (let i = 0; i < 3; i++) {
       const lit = i < 2 || pulseIntensity > 0.25 || Math.sin(time * 2 + i) > 0;
       ctx.fillStyle = lit ? '#5ef2ff' : '#25424d';
@@ -610,13 +797,30 @@ export class CoveEnvironment {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const m of this.motes) {
-      const twinkle = 0.5 + 0.5 * Math.sin(time * 2.2 + m.phase);
-      const a = m.alpha * twinkle * (0.75 + pulseIntensity * 0.45);
-      ctx.fillStyle = `rgba(190, 250, 255, ${a.toFixed(3)})`;
+      const twinkle = 0.45 + 0.55 * Math.sin(time * 2.4 + m.phase);
+      const a = m.alpha * twinkle * (0.8 + pulseIntensity * 0.45);
+      ctx.fillStyle = m.warm
+        ? `rgba(255, 224, 152, ${a.toFixed(3)})`
+        : `rgba(145, 255, 248, ${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  drawAtmosphereVignette(ctx) {
+    const vig = ctx.createRadialGradient(
+      VIRTUAL_WIDTH * 0.5,
+      VIRTUAL_HEIGHT * 0.48,
+      VIRTUAL_WIDTH * 0.26,
+      VIRTUAL_WIDTH * 0.5,
+      VIRTUAL_HEIGHT * 0.5,
+      VIRTUAL_WIDTH * 0.65
+    );
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(6, 16, 24, 0.46)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
   }
 }
